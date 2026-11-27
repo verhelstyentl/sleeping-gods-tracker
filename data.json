@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-11-27T20:06:08.218Z",
+  "updatedAt": "2026-11-27T20:39:06.641Z",
   "keywords": [
     {
       "name": "RAID",
@@ -103,7 +103,7 @@
     {
       "name": "FOOTPRINT",
       "quest": "44",
-      "done": false,
+      "done": true,
       "gainedAt": "90",
       "note": ""
     },
@@ -778,6 +778,34 @@
       ],
       "created": "2026-11-27T20:06:08.206Z",
       "updated": "2026-11-27T20:06:08.206Z"
+    },
+    {
+      "id": "4o9i7sgg",
+      "number": "R54",
+      "name": "",
+      "atlasPage": "23",
+      "options": [
+        {
+          "keywords": [
+            "SCHISM"
+          ],
+          "done": false,
+          "note": ""
+        },
+        {
+          "keywords": [],
+          "done": true,
+          "note": ""
+        }
+      ],
+      "adventures": [],
+      "notes": "Combat",
+      "dungeonDone": false,
+      "visits": [
+        "2026-11-27T20:26:46.652Z"
+      ],
+      "created": "2026-11-27T20:39:06.636Z",
+      "updated": "2026-11-27T20:39:06.636Z"
     }
   ]
 }
