@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-11-27T19:43:31.816Z",
+  "updatedAt": "2026-11-27T19:44:48.025Z",
   "keywords": [
     {
       "name": "RAID",
@@ -112,6 +112,13 @@
       "quest": "43",
       "done": true,
       "gainedAt": "90",
+      "note": ""
+    },
+    {
+      "name": "MOIRA",
+      "quest": "45",
+      "done": false,
+      "gainedAt": "82",
       "note": ""
     }
   ],
@@ -725,6 +732,10 @@
         {
           "card": "8",
           "name": "Freddy the Mule"
+        },
+        {
+          "card": "4",
+          "name": "Moira Flinn"
         }
       ],
       "notes": "Search trail\nCombat",
@@ -733,7 +744,7 @@
         "2026-11-27T18:56:29.171Z"
       ],
       "created": "2026-11-27T19:07:29.539Z",
-      "updated": "2026-11-27T19:41:10.265Z"
+      "updated": "2026-11-27T19:44:48.016Z"
     }
   ]
 }
