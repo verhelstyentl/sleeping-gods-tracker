@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-11-21T08:38:40.196Z",
+  "updatedAt": "2026-11-27T18:56:28.229Z",
   "keywords": [
     {
       "name": "RAID",
@@ -98,6 +98,20 @@
       "quest": "113",
       "done": false,
       "gainedAt": "204",
+      "note": ""
+    },
+    {
+      "name": "FOOTPRINT",
+      "quest": "44",
+      "done": false,
+      "gainedAt": "90",
+      "note": ""
+    },
+    {
+      "name": "EGGSHELL",
+      "quest": "43",
+      "done": false,
+      "gainedAt": "90",
       "note": ""
     }
   ],
@@ -652,6 +666,41 @@
       ],
       "created": "2026-11-20T21:53:49.934Z",
       "updated": "2026-11-20T21:53:49.934Z"
+    },
+    {
+      "id": "eqivmdzs",
+      "number": "90",
+      "name": "Eye of the Rock",
+      "atlasPage": "5",
+      "options": [
+        {
+          "keywords": [
+            "POISON"
+          ],
+          "done": false,
+          "note": ""
+        },
+        {
+          "keywords": [
+            "TABLET"
+          ],
+          "done": false,
+          "note": "under option none"
+        },
+        {
+          "keywords": [],
+          "done": true,
+          "note": ""
+        }
+      ],
+      "adventures": [],
+      "notes": "Port: Eye of the Rock\nUnder none:\n- Locals done\n- Scholars done (Quest 44)\n- Traders done (Quest 43)",
+      "dungeonDone": false,
+      "visits": [
+        "2026-11-27T18:45:25.556Z"
+      ],
+      "created": "2026-11-27T18:56:28.220Z",
+      "updated": "2026-11-27T18:56:28.220Z"
     }
   ]
 }
