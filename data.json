@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-11-27T19:44:48.025Z",
+  "updatedAt": "2026-11-27T20:06:08.218Z",
   "keywords": [
     {
       "name": "RAID",
@@ -745,6 +745,39 @@
       ],
       "created": "2026-11-27T19:07:29.539Z",
       "updated": "2026-11-27T19:44:48.016Z"
+    },
+    {
+      "id": "7xdx9xp2",
+      "number": "176",
+      "name": "",
+      "atlasPage": "5",
+      "options": [
+        {
+          "keywords": [],
+          "done": false,
+          "note": ""
+        },
+        {
+          "keywords": [
+            "FOOTPRINT"
+          ],
+          "done": true,
+          "note": ""
+        }
+      ],
+      "adventures": [
+        {
+          "card": "26",
+          "name": "Titan hammer"
+        }
+      ],
+      "notes": "- Hammer Removed by force",
+      "dungeonDone": false,
+      "visits": [
+        "2026-11-27T20:01:19.861Z"
+      ],
+      "created": "2026-11-27T20:06:08.206Z",
+      "updated": "2026-11-27T20:06:08.206Z"
     }
   ]
 }
