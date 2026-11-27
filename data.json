@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-11-27T20:39:06.641Z",
+  "updatedAt": "2026-11-27T21:08:24.652Z",
   "keywords": [
     {
       "name": "RAID",
@@ -119,6 +119,13 @@
       "quest": "45",
       "done": false,
       "gainedAt": "82",
+      "note": ""
+    },
+    {
+      "name": "SCHISM",
+      "quest": "197",
+      "done": false,
+      "gainedAt": "R54",
       "note": ""
     }
   ],
@@ -799,13 +806,13 @@
         }
       ],
       "adventures": [],
-      "notes": "Combat",
+      "notes": "Combat\nVenture > Right",
       "dungeonDone": false,
       "visits": [
         "2026-11-27T20:26:46.652Z"
       ],
       "created": "2026-11-27T20:39:06.636Z",
-      "updated": "2026-11-27T20:39:06.636Z"
+      "updated": "2026-11-27T21:08:24.643Z"
     }
   ]
 }
