@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-11-27T21:08:44.836Z",
+  "updatedAt": "2026-11-27T21:32:47.914Z",
   "keywords": [
     {
       "name": "RAID",
@@ -126,6 +126,20 @@
       "quest": "197",
       "done": false,
       "gainedAt": "R54",
+      "note": ""
+    },
+    {
+      "name": "HISTORY",
+      "quest": "191",
+      "done": false,
+      "gainedAt": "R20",
+      "note": ""
+    },
+    {
+      "name": "ARCHEOLOGIST",
+      "quest": "199",
+      "done": false,
+      "gainedAt": "R20",
       "note": ""
     }
   ],
@@ -813,6 +827,26 @@
       ],
       "created": "2026-11-27T20:39:06.636Z",
       "updated": "2026-11-27T21:08:44.828Z"
+    },
+    {
+      "id": "27git6ps",
+      "number": "R20",
+      "name": "Scholars' Camp",
+      "atlasPage": "22",
+      "options": [],
+      "adventures": [
+        {
+          "card": "128",
+          "name": "Edefri"
+        }
+      ],
+      "notes": "Port: Scholars' Camp\nTraded artifact\nOutskirts",
+      "dungeonDone": false,
+      "visits": [
+        "2026-11-27T21:24:30.064Z"
+      ],
+      "created": "2026-11-27T21:32:47.903Z",
+      "updated": "2026-11-27T21:32:47.903Z"
     }
   ]
 }
