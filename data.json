@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-04T22:11:54.195Z",
+  "updatedAt": "2026-12-04T22:17:33.856Z",
   "keywords": [
     {
       "name": "RAID",
@@ -1118,6 +1118,21 @@
       ],
       "created": "2026-12-04T21:41:49.687Z",
       "updated": "2026-12-04T22:11:54.183Z"
+    },
+    {
+      "id": "tvm1r6kr",
+      "number": "64",
+      "name": "",
+      "atlasPage": "17",
+      "options": [],
+      "adventures": [],
+      "notes": "Interesting trincket > artifact",
+      "dungeonDone": false,
+      "visits": [
+        "2026-12-04T22:14:50.103Z"
+      ],
+      "created": "2026-12-04T22:17:33.843Z",
+      "updated": "2026-12-04T22:17:33.843Z"
     }
   ]
 }
