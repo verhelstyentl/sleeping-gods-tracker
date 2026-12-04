@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-04T21:41:49.699Z",
+  "updatedAt": "2026-12-04T21:46:21.966Z",
   "keywords": [
     {
       "name": "RAID",
@@ -1105,15 +1105,19 @@
         {
           "card": "127",
           "name": "Raltolde's Lost Sword"
+        },
+        {
+          "card": "115",
+          "name": "Totem: Stone Of The Lost"
         }
       ],
-      "notes": "Move first location\nLook for sword",
+      "notes": "Move first location\nLook for sword\nTell about the tablet (EPIC)\nSearch for totem in mosaic",
       "dungeonDone": false,
       "visits": [
         "2026-12-04T21:34:09.496Z"
       ],
       "created": "2026-12-04T21:41:49.687Z",
-      "updated": "2026-12-04T21:41:49.687Z"
+      "updated": "2026-12-04T21:46:21.957Z"
     }
   ]
 }
