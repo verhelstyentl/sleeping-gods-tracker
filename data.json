@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-04T21:26:12.260Z",
+  "updatedAt": "2026-12-04T21:26:27.006Z",
   "keywords": [
     {
       "name": "RAID",
@@ -1032,7 +1032,20 @@
       "number": "R93",
       "name": "",
       "atlasPage": "22",
-      "options": [],
+      "options": [
+        {
+          "keywords": [
+            "BOTTLE"
+          ],
+          "done": false,
+          "note": ""
+        },
+        {
+          "keywords": [],
+          "done": true,
+          "note": ""
+        }
+      ],
       "adventures": [],
       "notes": "Challenge claims success",
       "dungeonDone": false,
@@ -1040,7 +1053,7 @@
         "2026-12-04T21:12:04.907Z"
       ],
       "created": "2026-12-04T21:15:53.336Z",
-      "updated": "2026-12-04T21:15:53.336Z"
+      "updated": "2026-12-04T21:26:26.995Z"
     },
     {
       "id": "3xp2d0ej",
