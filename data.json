@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-04T21:26:35.337Z",
+  "updatedAt": "2026-12-04T21:26:44.205Z",
   "keywords": [
     {
       "name": "RAID",
@@ -1067,13 +1067,13 @@
       "atlasPage": "22",
       "options": [],
       "adventures": [],
-      "notes": "Other text if not first visit",
+      "notes": "Other text if not first visit\nOpen bottle",
       "dungeonDone": false,
       "visits": [
         "2026-12-04T21:25:18.297Z"
       ],
       "created": "2026-12-04T21:26:12.250Z",
-      "updated": "2026-12-04T21:26:12.250Z"
+      "updated": "2026-12-04T21:26:44.194Z"
     }
   ]
 }
