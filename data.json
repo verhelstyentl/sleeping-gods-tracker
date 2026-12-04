@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-04T21:28:20.921Z",
+  "updatedAt": "2026-12-04T21:28:32.344Z",
   "keywords": [
     {
       "name": "RAID",
@@ -903,13 +903,13 @@
         }
       ],
       "adventures": [],
-      "notes": "Challenge success",
+      "notes": "Challenge success\nFALSE accolytes",
       "dungeonDone": false,
       "visits": [
         "2026-12-04T19:57:01.108Z"
       ],
       "created": "2026-12-04T20:01:25.640Z",
-      "updated": "2026-12-04T21:26:35.326Z"
+      "updated": "2026-12-04T21:28:32.333Z"
     },
     {
       "id": "g4sq5m4r",
