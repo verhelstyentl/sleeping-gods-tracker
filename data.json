@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-04T21:26:27.006Z",
+  "updatedAt": "2026-12-04T21:26:35.337Z",
   "keywords": [
     {
       "name": "RAID",
@@ -888,6 +888,11 @@
           ],
           "done": false,
           "note": ""
+        },
+        {
+          "keywords": [],
+          "done": false,
+          "note": ""
         }
       ],
       "adventures": [],
@@ -897,7 +902,7 @@
         "2026-12-04T19:57:01.108Z"
       ],
       "created": "2026-12-04T20:01:25.640Z",
-      "updated": "2026-12-04T20:01:25.640Z"
+      "updated": "2026-12-04T21:26:35.326Z"
     },
     {
       "id": "g4sq5m4r",
