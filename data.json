@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-11-27T21:36:59.585Z",
+  "updatedAt": "2026-12-04T20:01:25.651Z",
   "keywords": [
     {
       "name": "RAID",
@@ -847,6 +847,29 @@
       ],
       "created": "2026-11-27T21:32:47.903Z",
       "updated": "2026-11-27T21:36:59.575Z"
+    },
+    {
+      "id": "dr2gtnww",
+      "number": "R83",
+      "name": "",
+      "atlasPage": "22",
+      "options": [
+        {
+          "keywords": [
+            "BOTTLE"
+          ],
+          "done": false,
+          "note": ""
+        }
+      ],
+      "adventures": [],
+      "notes": "Challenge success",
+      "dungeonDone": false,
+      "visits": [
+        "2026-12-04T19:57:01.108Z"
+      ],
+      "created": "2026-12-04T20:01:25.640Z",
+      "updated": "2026-12-04T20:01:25.640Z"
     }
   ]
 }
