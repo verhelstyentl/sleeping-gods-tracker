@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-04T20:13:43.836Z",
+  "updatedAt": "2026-12-04T20:25:33.205Z",
   "keywords": [
     {
       "name": "RAID",
@@ -147,6 +147,13 @@
       "quest": "192",
       "done": false,
       "gainedAt": "R12",
+      "note": ""
+    },
+    {
+      "name": "LAUGHING",
+      "quest": "200",
+      "done": false,
+      "gainedAt": "R64",
       "note": ""
     }
   ],
@@ -910,6 +917,46 @@
       ],
       "created": "2026-12-04T20:13:43.826Z",
       "updated": "2026-12-04T20:13:43.826Z"
+    },
+    {
+      "id": "d8712r56",
+      "number": "R64",
+      "name": "",
+      "atlasPage": "23",
+      "options": [
+        {
+          "keywords": [
+            "LAUGHING"
+          ],
+          "done": false,
+          "note": ""
+        },
+        {
+          "keywords": [
+            "CRYING"
+          ],
+          "done": false,
+          "note": ""
+        },
+        {
+          "keywords": [],
+          "done": true,
+          "note": ""
+        }
+      ],
+      "adventures": [
+        {
+          "card": "117",
+          "name": "Stone of Worldly Sorrow"
+        }
+      ],
+      "notes": "Poetry crying death",
+      "dungeonDone": false,
+      "visits": [
+        "2026-12-04T20:18:28.397Z"
+      ],
+      "created": "2026-12-04T20:25:33.196Z",
+      "updated": "2026-12-04T20:25:33.196Z"
     }
   ]
 }
