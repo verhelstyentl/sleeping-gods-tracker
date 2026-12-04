@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-04T21:04:24.041Z",
+  "updatedAt": "2026-12-04T21:04:31.980Z",
   "keywords": [
     {
       "name": "RAID",
@@ -1016,7 +1016,7 @@
       "adventures": [
         {
           "card": "130",
-          "name": "Raltoldenna fragment #2"
+          "name": "Raltoldenna Fragment #2"
         }
       ],
       "notes": "Enter cave\nTry feel",
@@ -1025,7 +1025,7 @@
         "2026-12-04T20:59:10.844Z"
       ],
       "created": "2026-12-04T21:04:14.952Z",
-      "updated": "2026-12-04T21:04:24.031Z"
+      "updated": "2026-12-04T21:04:31.969Z"
     }
   ]
 }
