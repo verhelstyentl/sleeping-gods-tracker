@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-04T21:26:44.205Z",
+  "updatedAt": "2026-12-04T21:27:57.729Z",
   "keywords": [
     {
       "name": "RAID",
@@ -168,6 +168,13 @@
       "quest": "195",
       "done": false,
       "gainedAt": "R14",
+      "note": ""
+    },
+    {
+      "name": "BOTTLE",
+      "quest": "193",
+      "done": false,
+      "gainedAt": "R11",
       "note": ""
     }
   ],
@@ -1067,13 +1074,13 @@
       "atlasPage": "22",
       "options": [],
       "adventures": [],
-      "notes": "Other text if not first visit\nOpen bottle",
+      "notes": "Other text if not first visit\nOpen bottle\nDo not return bottle to false accolytes",
       "dungeonDone": false,
       "visits": [
         "2026-12-04T21:25:18.297Z"
       ],
       "created": "2026-12-04T21:26:12.250Z",
-      "updated": "2026-12-04T21:26:44.194Z"
+      "updated": "2026-12-04T21:27:57.717Z"
     }
   ]
 }
