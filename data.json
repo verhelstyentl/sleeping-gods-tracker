@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-04T20:49:42.954Z",
+  "updatedAt": "2026-12-04T20:53:06.829Z",
   "keywords": [
     {
       "name": "RAID",
@@ -154,6 +154,13 @@
       "quest": "200",
       "done": false,
       "gainedAt": "R64",
+      "note": ""
+    },
+    {
+      "name": "EPIC",
+      "quest": "194",
+      "done": false,
+      "gainedAt": "R7",
       "note": ""
     }
   ],
@@ -972,6 +979,26 @@
       ],
       "created": "2026-12-04T20:49:42.946Z",
       "updated": "2026-12-04T20:49:42.946Z"
+    },
+    {
+      "id": "ajilj3kz",
+      "number": "R7",
+      "name": "",
+      "atlasPage": "23",
+      "options": [],
+      "adventures": [
+        {
+          "card": "129",
+          "name": "Raltoldenna Fragment #1"
+        }
+      ],
+      "notes": "2 Artifacts for tablet",
+      "dungeonDone": false,
+      "visits": [
+        "2026-12-04T20:49:44.983Z"
+      ],
+      "created": "2026-12-04T20:53:06.822Z",
+      "updated": "2026-12-04T20:53:06.822Z"
     }
   ]
 }
