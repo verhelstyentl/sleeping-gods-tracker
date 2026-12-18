@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-18T20:42:26.100Z",
+  "updatedAt": "2026-12-18T20:56:18.339Z",
   "keywords": [
     {
       "name": "RAID",
@@ -1440,14 +1440,19 @@
           "note": ""
         }
       ],
-      "adventures": [],
-      "notes": "Combat",
+      "adventures": [
+        {
+          "card": "43",
+          "name": "Stone of Deceit"
+        }
+      ],
+      "notes": "Combat > Poker",
       "dungeonDone": false,
       "visits": [
         "2026-12-18T20:36:04.817Z"
       ],
       "created": "2026-12-18T20:42:26.090Z",
-      "updated": "2026-12-18T20:42:26.090Z"
+      "updated": "2026-12-18T20:56:18.326Z"
     }
   ]
 }
