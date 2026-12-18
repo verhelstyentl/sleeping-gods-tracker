@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-18T20:08:38.230Z",
+  "updatedAt": "2026-12-18T20:13:13.149Z",
   "keywords": [
     {
       "name": "RAID",
@@ -203,6 +203,20 @@
       "quest": "27",
       "done": false,
       "gainedAt": "51",
+      "note": ""
+    },
+    {
+      "name": "SPLINTER",
+      "quest": "29",
+      "done": false,
+      "gainedAt": "4",
+      "note": ""
+    },
+    {
+      "name": "SIRENS",
+      "quest": "30",
+      "done": false,
+      "gainedAt": "4",
       "note": ""
     }
   ],
@@ -1321,6 +1335,41 @@
       ],
       "created": "2026-12-18T20:08:38.223Z",
       "updated": "2026-12-18T20:08:38.223Z"
+    },
+    {
+      "id": "dovbzpci",
+      "number": "4",
+      "name": "",
+      "atlasPage": "8",
+      "options": [
+        {
+          "keywords": [
+            "EXPECTED"
+          ],
+          "done": false,
+          "note": ""
+        },
+        {
+          "keywords": [
+            "SPLINTER"
+          ],
+          "done": false,
+          "note": ""
+        },
+        {
+          "keywords": [],
+          "done": true,
+          "note": ""
+        }
+      ],
+      "adventures": [],
+      "notes": "Take him home",
+      "dungeonDone": false,
+      "visits": [
+        "2026-12-18T20:11:07.222Z"
+      ],
+      "created": "2026-12-18T20:13:13.135Z",
+      "updated": "2026-12-18T20:13:13.135Z"
     }
   ]
 }
