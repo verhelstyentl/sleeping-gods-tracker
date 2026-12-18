@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-18T19:48:33.899Z",
+  "updatedAt": "2026-12-18T19:50:26.911Z",
   "keywords": [
     {
       "name": "RAID",
@@ -175,6 +175,13 @@
       "quest": "193",
       "done": false,
       "gainedAt": "R11",
+      "note": ""
+    },
+    {
+      "name": "PINK",
+      "quest": "155",
+      "done": false,
+      "gainedAt": "2",
       "note": ""
     }
   ],
@@ -1197,13 +1204,13 @@
       "atlasPage": "2",
       "options": [],
       "adventures": [],
-      "notes": "NEW Campaign",
+      "notes": "NEW Campaign\nSearch skeleton",
       "dungeonDone": false,
       "visits": [
         "2026-12-18T19:48:23.919Z"
       ],
       "created": "2026-12-18T19:48:33.887Z",
-      "updated": "2026-12-18T19:48:33.887Z"
+      "updated": "2026-12-18T19:50:26.898Z"
     }
   ]
 }
