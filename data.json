@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-18T19:02:14.413Z",
+  "updatedAt": "2026-12-18T19:21:32.455Z",
   "keywords": [
     {
       "name": "RAID",
@@ -1161,6 +1161,34 @@
       ],
       "created": "2026-12-18T19:02:14.401Z",
       "updated": "2026-12-18T19:02:14.401Z"
+    },
+    {
+      "id": "aqd1ziuc",
+      "number": "30",
+      "name": "",
+      "atlasPage": "2",
+      "options": [
+        {
+          "keywords": [
+            "ROTTEN"
+          ],
+          "done": true,
+          "note": ""
+        },
+        {
+          "keywords": [],
+          "done": false,
+          "note": ""
+        }
+      ],
+      "adventures": [],
+      "notes": "Calm > Navigate Maze > Leave the coins > Nest > Wake> Flee > END 4",
+      "dungeonDone": false,
+      "visits": [
+        "2026-12-18T19:04:56.992Z"
+      ],
+      "created": "2026-12-18T19:21:32.443Z",
+      "updated": "2026-12-18T19:21:32.443Z"
     }
   ]
 }
