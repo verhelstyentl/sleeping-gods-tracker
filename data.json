@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-18T19:54:13.410Z",
+  "updatedAt": "2026-12-18T20:03:50.375Z",
   "keywords": [
     {
       "name": "RAID",
@@ -196,6 +196,13 @@
       "quest": "15",
       "done": false,
       "gainedAt": "174",
+      "note": ""
+    },
+    {
+      "name": "GUSTO",
+      "quest": "27",
+      "done": false,
+      "gainedAt": "51",
       "note": ""
     }
   ],
@@ -1258,6 +1265,34 @@
       ],
       "created": "2026-12-18T19:54:13.397Z",
       "updated": "2026-12-18T19:54:13.397Z"
+    },
+    {
+      "id": "mcd3r079",
+      "number": "51",
+      "name": "",
+      "atlasPage": "8",
+      "options": [
+        {
+          "keywords": [
+            "GUSTO"
+          ],
+          "done": false,
+          "note": ""
+        },
+        {
+          "keywords": [],
+          "done": true,
+          "note": ""
+        }
+      ],
+      "adventures": [],
+      "notes": "Hunt down the beast > Cut loose",
+      "dungeonDone": false,
+      "visits": [
+        "2026-12-18T19:57:23.636Z"
+      ],
+      "created": "2026-12-18T20:03:50.362Z",
+      "updated": "2026-12-18T20:03:50.362Z"
     }
   ]
 }
