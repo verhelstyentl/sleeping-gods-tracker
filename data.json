@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-21T07:28:45.376Z",
+  "updatedAt": "2026-12-21T07:31:18.953Z",
   "campaigns": [
     {
       "id": "6bpithdo",
@@ -1233,7 +1233,7 @@
         {
           "name": "CHAINS",
           "quest": "15",
-          "done": false,
+          "done": true,
           "gainedAt": "174",
           "note": ""
         },
@@ -1254,7 +1254,7 @@
         {
           "name": "SIRENS",
           "quest": "30",
-          "done": false,
+          "done": true,
           "gainedAt": "4",
           "note": ""
         },
