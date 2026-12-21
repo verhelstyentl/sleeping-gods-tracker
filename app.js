@@ -9,6 +9,8 @@ const STATUS = { ready: 'Ready', locked: 'Needs keyword', cleared: 'Done' };
 const STATUS_ORDER = { ready: 0, locked: 1, cleared: 2 };
 // Game modes on the campaign sheet: Normal and Brutal from the rulebook, Easy from the errata.
 const MODES = { normal: 'Normal', easy: 'Easy', brutal: 'Brutal' };
+// The endings a campaign can reach, #1 to #13.
+const ENDINGS = Array.from({ length: 13 }, (_, i) => String(i + 1));
 
 let data = emptyData();
 let atlas = {}; // location number -> { page, name } from atlas.json
@@ -42,6 +44,8 @@ const fmtDay = d => d ? new Date(d).toLocaleDateString('en-GB') : ''; // 18/12/2
 // A datetime-local input wants local time without a zone, e.g. 2026-11-20T21:30.
 const localInput = d => { const t = new Date(d); return new Date(t - t.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 const editing = () => mode !== 'view';
+// A completed campaign can be made read-only: then even the editor sees it as viewers do.
+const canEdit = () => editing() && !camp().readonly;
 
 function emptyData() {
   return { version: 5, updatedAt: null, campaigns: [newCampaign(1)] };
@@ -49,7 +53,7 @@ function emptyData() {
 
 // Each campaign is a run of the game from the start: its own keywords and locations.
 function newCampaign(number) {
-  return { id: uid(), number, players: [], mode: 'normal', defeats: 0, started: new Date().toISOString(), keywords: [], locations: [] };
+  return { id: uid(), number, players: [], mode: 'normal', defeats: 0, started: new Date().toISOString(), ended: '', ending: '', readonly: false, keywords: [], locations: [] };
 }
 
 function migrate(d) {
@@ -94,6 +98,8 @@ function migrateCampaign(c, version, fallbackNumber) {
       updated: l.updated ?? '',
     };
   });
+  // A campaign is complete once it reaches an ending; only then can it be read-only.
+  const ending = ENDINGS.includes(String(c.ending ?? '')) ? String(c.ending) : '';
   return {
     id: validId(c.id) ? c.id : uid(),
     number: Number.isInteger(c.number) && c.number > 0 ? c.number : fallbackNumber,
@@ -102,6 +108,9 @@ function migrateCampaign(c, version, fallbackNumber) {
     mode: MODES[c.mode] ? c.mode : '',
     defeats: Math.max(0, parseInt(c.defeats, 10) || 0),
     started: c.started || firstVisit(locations),
+    ended: ending ? c.ended ?? '' : '',
+    ending,
+    readonly: !!ending && !!c.readonly,
     keywords,
     locations,
   };
@@ -114,8 +123,10 @@ const newest = () => data.campaigns.reduce((a, b) => (b.number > a.number ? b : 
 const camp = () => data.campaigns.find(c => c.id === ui.campaign) ?? newest();
 const allVisits = locs => locs.flatMap(l => l.visits).sort();
 const firstVisit = locs => allVisits(locs)[0] ?? '';
-// A campaign runs from its start to its last visit; the newest one is still going, so it has no end yet.
-const campDates = c => `${fmtDay(c.started)} — ${c === newest() ? '' : fmtDay(allVisits(c.locations).at(-1))}`.trim();
+// A campaign ends when it reaches an ending. An older one without an ending ends at its last visit;
+// the newest one without an ending is still going.
+const campEnd = c => c.ended || (c === newest() ? '' : allVisits(c.locations).at(-1) ?? '');
+const campDates = c => `${fmtDay(c.started)} — ${fmtDay(campEnd(c))}`.trim();
 const campLabel = c => `Campaign #${c.number} ${campDates(c)}`;
 // Only a campaign without locations can go, and never the last one.
 const canDeleteCamp = c => !c.locations.length && data.campaigns.length > 1;
@@ -189,7 +200,7 @@ const optChips = (o, have) => o.keywords.length
   : `<span class="chips"><span class="kw none" title="No keyword needed">none</span></span>`;
 
 function tick(on, action, attrs, label) {
-  if (!editing()) return `<span class="tick ${on ? 'on' : ''}" role="img" aria-label="${on ? 'Done' : 'Not done'}"></span>`;
+  if (!canEdit()) return `<span class="tick ${on ? 'on' : ''}" role="img" aria-label="${on ? 'Done' : 'Not done'}"></span>`;
   return `<button class="tick ${on ? 'on' : ''}" data-action="${action}" ${attrs} aria-pressed="${on}" aria-label="${esc(label)}" title="${esc(label)}"></button>`;
 }
 
@@ -222,7 +233,7 @@ function wantedList(wanted, have) {
   return `<ul class="list">${wanted.map(w => `<li>
     ${kwChip(w.name, have)}
     <span class="meta">needed at ${[...w.locs.values()].sort(byNumber).map(l => locRef(l)).join(' ')}</span>
-    ${editing() ? `<button class="btn sm push" data-action="got-kw" data-kw="${esc(w.name)}">We got it</button>` : ''}
+    ${canEdit() ? `<button class="btn sm push" data-action="got-kw" data-kw="${esc(w.name)}">We got it</button>` : ''}
   </li>`).join('')}</ul>`;
 }
 
@@ -232,13 +243,17 @@ function wantedList(wanted, have) {
 function campaignLine(c) {
   const d = c.defeats;
   const bits = [
-    c === newest() ? c.started && `started ${fmtDay(c.started)}` : campDates(c),
+    campEnd(c) ? campDates(c) : c.started && `started ${fmtDay(c.started)}`,
     c.players.length && `Players: ${c.players.map(esc).join(', ')}`,
     c.mode && `${MODES[c.mode]} mode`,
     `${d || 'no'} defeat${d === 1 ? '' : 's'}`,
   ].filter(Boolean);
   // Each dot sticks to the item before it, so a wrapped line never starts with one.
-  return `<p class="campline"><b>Campaign #${c.number}</b> ${bits.map(b => `<span>${b}</span>`).join('&nbsp;· ')}</p>`;
+  const badges = [
+    c.ending && `<span class="ending" title="This campaign ended at ending #${esc(c.ending)}">Ending #${esc(c.ending)}</span>`,
+    editing() && c.readonly && '<span class="ro" title="Untick read-only with the pencil to change this campaign">Read-only</span>',
+  ].filter(Boolean).join(' ');
+  return `<p class="campline"><b>Campaign #${c.number}</b> ${badges} ${bits.map(b => `<span>${b}</span>`).join('&nbsp;· ')}</p>`;
 }
 
 function viewOverview(have) {
@@ -322,7 +337,7 @@ function locCard(loc, have) {
       <span class="dgn">Dungeon</span>${loc.dungeonDone ? '' : '<span class="avail">can be done</span>'}
     </li></ul>` : ''}
     ${loc.notes ? `<p class="notes">${esc(loc.notes)}</p>` : ''}
-    ${editing() ? `<div class="actions">
+    ${canEdit() ? `<div class="actions">
       <button class="link" data-action="edit-loc" data-loc="${esc(loc.id)}">Edit</button>
       <button class="link" data-action="visit" data-loc="${esc(loc.id)}" title="We were here again: log a visit now">Log visit</button>
     </div>` : ''}
@@ -331,7 +346,7 @@ function locCard(loc, have) {
 
 function locList(have) {
   const locs = camp().locations;
-  if (!locs.length) return empty(editing() ? 'No locations yet — add the first one you visited.' : 'No locations logged yet.');
+  if (!locs.length) return empty(canEdit() ? 'No locations yet — add the first one you visited.' : 'No locations logged yet.');
   const status = l => locationStatus(l, have);
   // Locations without timestamps predate them; array order is the order they were added.
   const index = new Map(locs.map((l, i) => [l, i]));
@@ -369,7 +384,7 @@ function viewLocations(have) {
       <input class="search" type="search" data-input="q" value="${esc(ui.q)}" placeholder="Search… (#12 = exact)" title="Search number, name, keyword… (#12 = exact)" aria-label="Search locations">
       <div class="seg" role="group" aria-label="Filter by status">${seg}</div>
       <div class="seg" role="group" aria-label="Sort"><span class="lbl" aria-hidden="true">Sort</span>${sorts}${moreSel}</div>
-      ${editing() ? '<button class="btn primary" data-action="new-loc">+ Location</button>' : ''}
+      ${canEdit() ? '<button class="btn primary" data-action="new-loc">+ Location</button>' : ''}
     </div>
     <div id="locList">${locList(have)}</div>`;
 }
@@ -384,15 +399,15 @@ function keywordTable(kws, have) {
       ${cell('c-gained', 'Gained at', k.gainedAt && locRefByNumber(k.gainedAt))}
       ${cell('c-used', 'Used at', usages(k.name).map(({ loc, o }) => locRef(loc, o.done)).join(''))}
       ${withNotes ? cell('c-note', 'Note', esc(k.note)) : ''}
-      ${editing() ? `<td class="c-edit"><button class="link" data-action="edit-kw" data-kw="${esc(k.name)}">Edit</button></td>` : ''}
+      ${canEdit() ? `<td class="c-edit"><button class="link" data-action="edit-kw" data-kw="${esc(k.name)}">Edit</button></td>` : ''}
     </tr>`;
   const open = kws.filter(k => !k.done);
   const done = kws.filter(k => k.done);
-  const cols = 5 + withNotes + editing();
+  const cols = 5 + withNotes + canEdit();
   return `<table class="kwtable">
     <thead><tr>
       <th class="c-tick"><span class="sr-only">Complete</span></th><th>Keyword</th><th>Card</th><th>Gained at</th><th>Used at</th>
-      ${withNotes ? '<th>Note</th>' : ''}${editing() ? '<th class="c-edit"><span class="sr-only">Edit</span></th>' : ''}
+      ${withNotes ? '<th>Note</th>' : ''}${canEdit() ? '<th class="c-edit"><span class="sr-only">Edit</span></th>' : ''}
     </tr></thead>
     <tbody>${open.map(row).join('')}</tbody>
     ${done.length ? `<tbody><tr class="group"><th colspan="${cols}">Complete · ${done.length}</th></tr>${done.map(row).join('')}</tbody>` : ''}
@@ -402,7 +417,7 @@ function keywordTable(kws, have) {
 function viewKeywords(have) {
   const kws = [...camp().keywords].sort(byQuest);
   const complete = kws.filter(k => k.done).length;
-  const add = editing() ? `<form class="toolbar" data-form="add-kw">
+  const add = canEdit() ? `<form class="toolbar" data-form="add-kw">
       <input class="search" name="kw" list="kwAll" required autocomplete="off" placeholder="New keyword" aria-label="New keyword">
       <input class="search short" name="quest" autocomplete="off" placeholder="Card #" aria-label="Quest card number (if known)">
       <input class="search short" name="gainedAt" autocomplete="off" placeholder="Gained at #" aria-label="Gained at location number">
@@ -428,7 +443,7 @@ function render() {
   renderChrome();
 }
 
-// The campaign menu, newest first, between the new (+) and edit (pencil) buttons.
+// The new (+) and edit (pencil) buttons, then the campaign menu, newest first.
 const ICONS = {
   plus: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   pencil: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5l2.5 2.5L6 12.5l-3.5 1 1-3.5zM9.5 4l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
@@ -439,9 +454,9 @@ function renderCampaignBar() {
   const options = [...data.campaigns].sort((a, b) => b.number - a.number)
     .map(x => `<option value="${esc(x.id)}" ${x === c ? 'selected' : ''}>${esc(campLabel(x))}</option>`).join('');
   $('#campaignBar').innerHTML = `
-    ${editing() ? `<button class="icon" data-action="new-campaign" title="Start a new campaign" aria-label="New campaign">${ICONS.plus}</button>` : ''}
-    <select data-input="campaign" aria-label="Campaign">${options}</select>
-    ${editing() ? `<button class="icon" data-action="edit-campaign" title="Edit campaign #${c.number}" aria-label="Edit campaign #${c.number}">${ICONS.pencil}</button>` : ''}`;
+    ${editing() ? `<button class="icon" data-action="new-campaign" title="Start a new campaign" aria-label="New campaign">${ICONS.plus}</button>
+      <button class="icon" data-action="edit-campaign" title="Edit campaign #${c.number}" aria-label="Edit campaign #${c.number}">${ICONS.pencil}</button>` : ''}
+    <select data-input="campaign" aria-label="Campaign">${options}</select>`;
 }
 
 function renderChrome() {
@@ -668,10 +683,24 @@ function openCampDialog(c) {
   f.elements.mode.value = c ? c.mode : 'normal';
   f.elements.defeats.value = c?.defeats ?? 0;
   $('#defeatsField').hidden = !c;
+  // Ending a campaign and making it read-only only apply to one that exists.
+  $('#endingField').hidden = !c;
+  f.elements.ending.innerHTML = `<option value="">Not ended</option>${ENDINGS.map(e => `<option value="${e}">#${e}</option>`).join('')}`;
+  f.elements.ending.value = c?.ending ?? '';
+  f.elements.readonly.checked = !!c?.readonly;
+  $('#campForm [data-action=end-campaign]').hidden = !!c?.ending;
+  $('#endedHint').textContent = c?.ended ? `Ended ${fmtDay(c.ended)}` : '';
+  showReadonly();
   $('#campForm [data-action=delete-campaign]').hidden = !c || !canDeleteCamp(c);
   $('#campSubmit').textContent = c ? 'Save' : 'Start campaign';
   $('#campDialog').showModal();
   if (!c) $('#playerRows input').focus();
+}
+
+// Only a campaign with an ending can be read-only.
+function showReadonly() {
+  const el = $('#campForm').elements;
+  $('#readonlyField').hidden = !el.ending.value;
 }
 
 function saveCampDialog() {
@@ -689,8 +718,18 @@ function saveCampDialog() {
     return true;
   }
   const c = data.campaigns.find(x => x.id === f.dataset.id);
-  Object.assign(c, { players, mode, defeats: Math.max(0, parseInt(el.defeats.value, 10) || 0) });
-  commit(`Edit campaign #${c.number}`);
+  const ending = ENDINGS.includes(el.ending.value) ? el.ending.value : '';
+  const ends = ending && !c.ending;
+  const reopens = !ending && c.ending;
+  Object.assign(c, {
+    players, mode, defeats: Math.max(0, parseInt(el.defeats.value, 10) || 0),
+    // Picking "Not ended" reopens the campaign.
+    ended: ending ? c.ended || new Date().toISOString() : '',
+    ending,
+    readonly: !!ending && el.readonly.checked,
+  });
+  commit(ends ? `End campaign #${c.number} at ending #${ending}` : `${reopens ? 'Reopen' : 'Edit'} campaign #${c.number}`);
+  if (ends) toast(`Campaign #${c.number} ended at ending #${ending}`);
   return true;
 }
 
@@ -884,6 +923,11 @@ const actions = {
   'new-campaign'() { openCampDialog(null); },
   'edit-campaign'() { openCampDialog(camp()); },
   'add-player'() { appendRow($('#playerRows'), playerRowHtml('')); },
+  'end-campaign'() {
+    const el = $('#campForm').elements;
+    if (!el.ending.value) { toast('Pick the ending the campaign reached first'); el.ending.focus(); return; }
+    if (saveCampDialog()) $('#campDialog').close();
+  },
   'delete-campaign'() {
     const c = data.campaigns.find(x => x.id === $('#campForm').dataset.id);
     if (!canDeleteCamp(c)) return;
@@ -932,6 +976,7 @@ document.addEventListener('input', e => {
   if (e.target.dataset.input === 'sort') { ui.sort = e.target.value; render(); }
   // Another campaign has other locations, so a search for this one's would find nothing there.
   if (e.target.dataset.input === 'campaign') { ui.campaign = e.target.value; ui.q = ''; render(); }
+  if (e.target === $('#campForm').elements.ending) showReadonly();
   if (e.target === $('#locForm').elements.number) suggestFromMap();
   if (e.target.name === 'qkw') suggestCard(e.target.closest('li'));
   if (e.target.name === 'qcard' || e.target.name === 'notes') e.target.dataset.auto = '';

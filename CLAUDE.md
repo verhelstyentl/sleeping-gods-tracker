@@ -68,6 +68,7 @@ Patterns to follow:
 ```js
 { version: 5, updatedAt: ISO,
   campaigns: [{ id: 'k3j9x0aa', number: 2, players: ['…'], mode: 'normal', defeats: 0, started: ISO,
+                ended: ISO, ending: '4', readonly: false,   // ended and ending are '' until it ends
                 keywords: [ … ], locations: [ … ] }] }   // one entry per campaign, oldest first
 
 // Inside each campaign:
@@ -83,7 +84,9 @@ Patterns to follow:
 - **Campaigns.** Each campaign is a run of the game from the start, with its own keywords and locations. Everything below applies within one campaign: location numbers and keyword names are unique per campaign, and `gainedAt` points at a location in the same campaign.
   - In code, `camp()` is the campaign on screen and `newest()` the one with the highest `number`. Views and mutations use `camp().keywords` and `camp().locations`, never a campaign by position.
   - `mode` is `normal`, `easy` (from the errata) or `brutal`, or `''` for "not set". `defeats` counts the defeat boxes on the campaign sheet.
-  - The menu shows `Campaign #2 18/12/2026 —`: the start date (`started`), then the last visit for every campaign but the newest. Days use `fmtDay` (dd/mm/yyyy).
+  - **Endings.** A campaign is complete once it has an `ending` (`'1'`…`'13'`, `ENDINGS`); `ended` is when it was ended in the dialog. "End campaign" needs an ending picked; choosing "Not ended" reopens it and clears both. Campaign #1 ended at ending #4 (owner), with `ended` set to its last visit (location 30).
+  - **Read-only** (`readonly`) is allowed only on a complete campaign (`migrate()` clears it otherwise). `canEdit()` is `editing()` minus read-only: views use `canEdit()` for ticks, Edit, Log visit, + Location, the add-keyword form and "We got it". The campaign bar and the save chrome use `editing()`, so the pencil still works on a read-only campaign.
+  - The menu shows `Campaign #2 18/12/2026 —`: the start date (`started`), then `ended`, or the last visit for an older campaign without an ending (`campEnd`). Days use `fmtDay` (dd/mm/yyyy).
   - A campaign can be deleted only while it has no locations, and never the last one (`canDeleteCamp`).
 - **Quests.** A quest is a keyword plus its quest card number in `quest`, which may be `''`. Quests have no name.
 - **Quests gained here.** These are the keywords whose `gainedAt` is the location's number.
@@ -153,8 +156,8 @@ History:
   - `.dgn`: red dungeon accents, also used for the dungeon section of the location dialog.
   - `.adv`: adventure card chips.
 - **Breakpoints:** 860px (the overview drops to one column) and 640px (phones). Check layouts at 360, 390, 900 and 1280px.
-- **Campaign bar:** in the tab bar, `.tablist` holds the tabs and `.campaign` holds the + button, the menu and the pencil (the buttons only for the editor). When they don't fit on one row, the campaign bar wraps; on phones it takes the top row at full width.
-- **Overview:** `.campline` at the top names the campaign, its dates, players, mode and defeats. The left column has Ready to visit, then Adventure cards. The right column has Open quests, then Keywords we need.
+- **Campaign bar:** in the tab bar, `.tablist` holds the tabs and `.campaign` holds the + button, the pencil and then the menu (the buttons only for the editor). When they don't fit on one row, the campaign bar wraps; on phones it takes the top row at full width.
+- **Overview:** `.campline` at the top names the campaign, with an `.ending` badge (gold on the header colour) once it has ended and a `.ro` badge for the editor when it's read-only, then its dates, players, mode and defeats. The left column has Ready to visit, then Adventure cards. The right column has Open quests, then Keywords we need.
 - **Keywords tab:** an aligned table (tick, keyword, card, gained at, used at, note, edit), with completed keywords grouped below. On phones it becomes stacked rows.
 
 ## Checking a change

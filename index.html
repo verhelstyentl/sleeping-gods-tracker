@@ -171,6 +171,9 @@ button.tick:hover { border-color: var(--accent); }
 .campline { margin: 0 0 14px; font-size: .9rem; color: var(--ink-2); }
 .campline b { margin-right: 6px; font: 700 1rem Cinzel, serif; letter-spacing: .04em; color: var(--ink); }
 .campline span { white-space: nowrap; }
+.campline .ending, .campline .ro { display: inline-block; margin-right: 6px; padding: 2px 9px; border-radius: 6px; font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; vertical-align: 1px; }
+.campline .ending { background: var(--header); color: var(--gold-hi); border: 1px solid var(--gold); }
+.campline .ro { background: var(--cleared-bg); color: var(--cleared); }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
 .stat { padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .stat b { display: block; font: 700 1.9rem/1.1 Cinzel, serif; }
@@ -242,6 +245,10 @@ legend { padding: 0 6px; font-size: .85rem; font-weight: 700; }
 .rows li[data-kind=visit] { grid-template-columns: minmax(0, 240px) auto; grid-template-areas: "main x"; justify-content: start; }
 .rows li[data-kind=player] { grid-template-columns: minmax(0, 320px) auto; grid-template-areas: "main x"; justify-content: start; }
 .fields.two { grid-template-columns: 1fr 1fr; }
+.ending-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
+.ending-row select { width: auto; min-width: 140px; }
+#endingField .c-chk { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; font-size: .9rem; }
+#endingField .c-chk input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); }
 .rows .c-chk { grid-area: chk; display: flex; align-items: center; gap: 4px; font-size: .85rem; }
 .rows .c-chk input { width: 18px; height: 18px; accent-color: var(--ready); }
 .rows .c-main { grid-area: main; display: flex; align-items: center; gap: 6px; }
@@ -385,6 +392,15 @@ code { font-size: .9em; padding: 1px 5px; border-radius: 4px; background: var(--
       </select></label>
       <label class="field" id="defeatsField">Defeats<input name="defeats" type="number" min="0" step="1" inputmode="numeric"></label>
     </div>
+    <fieldset id="endingField">
+      <legend>Ending</legend>
+      <div class="ending-row">
+        <select name="ending" aria-label="Ending reached"></select>
+        <button type="button" class="btn" data-action="end-campaign">End campaign</button>
+        <span class="hint" id="endedHint"></span>
+      </div>
+      <label class="c-chk" id="readonlyField"><input type="checkbox" name="readonly"> Read-only: hide the ticks and edit buttons of this campaign, so it can't be changed by accident</label>
+    </fieldset>
     <footer>
       <button type="button" class="btn danger" data-action="delete-campaign">Delete campaign</button>
       <span class="spacer"></span>
