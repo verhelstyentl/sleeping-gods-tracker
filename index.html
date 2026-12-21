@@ -98,10 +98,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .top-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .save-state { font-size: .85rem; opacity: .85; }
 .save-state.dirty::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--gold-hi); margin-right: 6px; }
-.tabs { position: sticky; top: 0; z-index: 5; display: flex; gap: 4px; padding: 0 10px; overflow-x: auto; scrollbar-width: none; background: var(--header-2); }
-.tabs button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 11px 10px 9px; color: var(--header-ink); opacity: .7; font-weight: 600; white-space: nowrap; cursor: pointer; }
-.tabs button.active { opacity: 1; border-bottom-color: var(--gold-hi); }
-.tabs .count { font-size: .72rem; margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, .12); }
+/* The tabs scroll sideways when they don't fit; the campaign menu wraps to its own row first. */
+.tabs { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding: 0 10px; background: var(--header-2); }
+.tablist { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.tablist button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 11px 10px 9px; color: var(--header-ink); opacity: .7; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.tablist button.active { opacity: 1; border-bottom-color: var(--gold-hi); }
+.tablist .count { font-size: .72rem; margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, .12); }
+.campaign { margin-left: auto; display: flex; align-items: center; gap: 6px; padding: 6px 0; }
+.campaign select, .campaign .icon { height: 32px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 8px; background: rgba(255, 255, 255, .08); color: var(--header-ink); cursor: pointer; }
+.campaign select { min-width: 0; padding: 0 8px; font-size: .9rem; font-weight: 600; font-variant-numeric: tabular-nums; color-scheme: dark; }
+.campaign .icon { flex: none; display: grid; place-items: center; width: 32px; padding: 0; }
+.campaign .icon:hover, .campaign select:hover { background: rgba(255, 255, 255, .16); }
+.campaign .icon svg { width: 16px; height: 16px; }
 
 main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 20px 16px 40px; flex: 1; }
 .foot { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; padding: 16px; font-size: .85rem; color: var(--muted); }
@@ -160,6 +168,9 @@ button.tick:hover { border-color: var(--accent); }
 .tick.on::after { content: ""; width: 6px; height: 11px; border: solid var(--surface); border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
 
 /* Overview */
+.campline { margin: 0 0 14px; font-size: .9rem; color: var(--ink-2); }
+.campline b { margin-right: 6px; font: 700 1rem Cinzel, serif; letter-spacing: .04em; color: var(--ink); }
+.campline span { white-space: nowrap; }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
 .stat { padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .stat b { display: block; font: 700 1.9rem/1.1 Cinzel, serif; }
@@ -218,7 +229,7 @@ dialog footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .spacer { flex: 1; }
 .fields { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 10px; }
 .field { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; font-weight: 600; color: var(--ink-2); }
-dialog input:not([type=checkbox]), dialog textarea { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+dialog input:not([type=checkbox]), dialog textarea, dialog select { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
 fieldset { margin: 0; padding: 8px 12px 12px; border: 1px solid var(--line); border-radius: 12px; }
 legend { padding: 0 6px; font-size: .85rem; font-weight: 700; }
 .rows { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -229,6 +240,8 @@ legend { padding: 0 6px; font-size: .85rem; font-weight: 700; }
 #dungeonField .c-chk input { flex: none; width: 18px; height: 18px; accent-color: var(--ready); }
 .rows li[data-kind=adv] { grid-template-columns: auto 130px 1fr auto; }
 .rows li[data-kind=visit] { grid-template-columns: minmax(0, 240px) auto; grid-template-areas: "main x"; justify-content: start; }
+.rows li[data-kind=player] { grid-template-columns: minmax(0, 320px) auto; grid-template-areas: "main x"; justify-content: start; }
+.fields.two { grid-template-columns: 1fr 1fr; }
 .rows .c-chk { grid-area: chk; display: flex; align-items: center; gap: 4px; font-size: .85rem; }
 .rows .c-chk input { width: 18px; height: 18px; accent-color: var(--ready); }
 .rows .c-main { grid-area: main; display: flex; align-items: center; gap: 6px; }
@@ -266,8 +279,12 @@ code { font-size: .9em; padding: 1px 5px; border-radius: 4px; background: var(--
   .kwtable td[data-label]::before { content: attr(data-label) " "; font-size: .85rem; font-weight: 400; color: var(--muted); }
   .kwtable tr.group { display: block; padding: 6px 12px; background: var(--surface-2); }
   .kwtable tr.group th { padding: 0; border: 0; background: none; }
-  .tabs { padding: 0 6px; gap: 0; }
-  .tabs button { padding-left: 8px; padding-right: 8px; font-size: .95rem; }
+  .tabs { padding: 0 6px; }
+  .tablist { gap: 0; }
+  .tablist button { padding-left: 8px; padding-right: 8px; font-size: .95rem; }
+  /* On phones the campaign menu gets the top row of the bar, at full width. */
+  .campaign { order: -1; width: 100%; margin-left: 0; padding: 8px 2px 2px; }
+  .campaign select { flex: 1; }
 }
 </style>
 </head>
@@ -277,9 +294,12 @@ code { font-size: .9em; padding: 1px 5px; border-radius: 4px; background: var(--
   <div class="top-actions" id="topActions"></div>
 </header>
 <nav class="tabs" aria-label="Sections">
-  <button data-action="tab" data-v="overview">Overview</button>
-  <button data-action="tab" data-v="locations">Locations<span class="count" data-count="locations"></span></button>
-  <button data-action="tab" data-v="keywords">Keywords<span class="count" data-count="keywords"></span></button>
+  <div class="tablist">
+    <button data-action="tab" data-v="overview">Overview</button>
+    <button data-action="tab" data-v="locations">Locations<span class="count" data-count="locations"></span></button>
+    <button data-action="tab" data-v="keywords">Keywords<span class="count" data-count="keywords"></span></button>
+  </div>
+  <div class="campaign" id="campaignBar"></div>
 </nav>
 <main id="view"><p class="hint">Loading…</p></main>
 <footer class="foot"><span id="updated"></span><span id="footActions"></span></footer>
@@ -343,6 +363,33 @@ code { font-size: .9em; padding: 1px 5px; border-radius: 4px; background: var(--
       <span class="spacer"></span>
       <button type="button" class="btn" data-action="close-dialog">Cancel</button>
       <button class="btn primary">Save</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog id="campDialog">
+  <form id="campForm" novalidate>
+    <h2 id="campTitle">Campaign</h2>
+    <p class="hint" id="campIntro">A new campaign starts with no keywords or locations. Earlier campaigns stay in the campaign menu.</p>
+    <fieldset>
+      <legend>Players</legend>
+      <ul class="rows" id="playerRows"></ul>
+      <div class="rowbtns"><button type="button" class="btn sm" data-action="add-player">+ Player</button></div>
+    </fieldset>
+    <div class="fields two">
+      <label class="field">Mode<select name="mode">
+        <option value="normal">Normal</option>
+        <option value="easy">Easy</option>
+        <option value="brutal">Brutal</option>
+        <option value="">Not set</option>
+      </select></label>
+      <label class="field" id="defeatsField">Defeats<input name="defeats" type="number" min="0" step="1" inputmode="numeric"></label>
+    </div>
+    <footer>
+      <button type="button" class="btn danger" data-action="delete-campaign">Delete campaign</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" data-action="close-dialog">Cancel</button>
+      <button class="btn primary" id="campSubmit">Save</button>
     </footer>
   </form>
 </dialog>

@@ -7,6 +7,8 @@ const LS = { token: 'sgt-token', repo: 'sgt-repo', draft: 'sgt-draft' };
 const TABS = ['overview', 'locations', 'keywords'];
 const STATUS = { ready: 'Ready', locked: 'Needs keyword', cleared: 'Done' };
 const STATUS_ORDER = { ready: 0, locked: 1, cleared: 2 };
+// Game modes on the campaign sheet: Normal and Brutal from the rulebook, Easy from the errata.
+const MODES = { normal: 'Normal', easy: 'Easy', brutal: 'Brutal' };
 
 let data = emptyData();
 let atlas = {}; // location number -> { page, name } from atlas.json
@@ -17,7 +19,8 @@ let dirty = false;
 let saving = false;
 let queuedSave = null; // commit message of a save requested while another was running
 let tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
-const ui = { q: '', status: 'all', sort: 'visited' };
+// campaign is the id picked in the campaign menu; '' means the newest campaign.
+const ui = { q: '', status: 'all', sort: 'visited', campaign: '' };
 
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -29,26 +32,42 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const norm = k => String(k ?? '').trim().toUpperCase();
 const splitKw = s => s.split(/[,+]/).map(norm).filter(Boolean);
-const uid = () => Math.random().toString(36).slice(2, 10);
+// A function declaration, so emptyData() can use it before the rest of this file has run.
+function uid() { return Math.random().toString(36).slice(2, 10); }
+const validId = id => typeof id === 'string' && /^[a-z0-9]+$/i.test(id);
 const num = v => (v === '' || v == null || isNaN(v)) ? Infinity : Number(v);
 const byNumber = (a, b) => String(a.number).localeCompare(String(b.number), undefined, { numeric: true });
 const fmtDate = d => new Date(d).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23' });
+const fmtDay = d => d ? new Date(d).toLocaleDateString('en-GB') : ''; // 18/12/2026
 // A datetime-local input wants local time without a zone, e.g. 2026-11-20T21:30.
 const localInput = d => { const t = new Date(d); return new Date(t - t.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 const editing = () => mode !== 'view';
 
 function emptyData() {
-  return { version: 4, updatedAt: null, keywords: [], locations: [] };
+  return { version: 5, updatedAt: null, campaigns: [newCampaign(1)] };
+}
+
+// Each campaign is a run of the game from the start: its own keywords and locations.
+function newCampaign(number) {
+  return { id: uid(), number, players: [], mode: 'normal', defeats: 0, started: new Date().toISOString(), keywords: [], locations: [] };
+}
+
+function migrate(d) {
+  const version = d.version ?? 1;
+  // Version 5 keeps a list of campaigns; older data is one campaign.
+  const list = version < 5 ? [{ number: 1, keywords: d.keywords, locations: d.locations }] : d.campaigns ?? [];
+  const campaigns = list.map((c, i) => migrateCampaign(c, version, i + 1));
+  return { version: 5, updatedAt: d.updatedAt ?? null, campaigns: campaigns.length ? campaigns : [newCampaign(1)] };
 }
 
 // A quest is a keyword plus its quest card number; gainedAt links it to the location that gave it.
-function migrate(d) {
-  const keywords = (d.keywords ?? []).map(k => ({ name: norm(k.name), quest: String(k.quest ?? ''), done: !!k.done, gainedAt: locNumber(k.gainedAt ?? ''), note: k.note ?? '' })).filter(k => k.name);
-  const locations = (d.locations ?? []).map(l => {
+function migrateCampaign(c, version, fallbackNumber) {
+  const keywords = (c.keywords ?? []).map(k => ({ name: norm(k.name), quest: String(k.quest ?? ''), done: !!k.done, gainedAt: locNumber(k.gainedAt ?? ''), note: k.note ?? '' })).filter(k => k.name);
+  const locations = (c.locations ?? []).map(l => {
     const number = locNumber(l.number ?? '');
     let notes = l.notes ?? '';
     // Version 4 notes ports and other map notes; add them once to locations logged before that.
-    if ((d.version ?? 1) < 4) notes = [...mapNotes(number).filter(m => !notes.toLowerCase().includes(m.toLowerCase())), notes].filter(Boolean).join('\n');
+    if (version < 4) notes = [...mapNotes(number).filter(m => !notes.toLowerCase().includes(m.toLowerCase())), notes].filter(Boolean).join('\n');
     // Version 1 stored quests on the location; fold them into the keyword list.
     for (const q of l.quests ?? []) {
       const name = norm(q.keyword);
@@ -61,7 +80,7 @@ function migrate(d) {
     }
     return {
       // The id ends up in HTML attributes; anything but a plain uid() gets a new one.
-      id: typeof l.id === 'string' && /^[a-z0-9]+$/i.test(l.id) ? l.id : uid(),
+      id: validId(l.id) ? l.id : uid(),
       number,
       name: l.name ?? '',
       atlasPage: String(l.atlasPage ?? ''),
@@ -75,12 +94,33 @@ function migrate(d) {
       updated: l.updated ?? '',
     };
   });
-  return { version: 4, updatedAt: d.updatedAt ?? null, keywords, locations };
+  return {
+    id: validId(c.id) ? c.id : uid(),
+    number: Number.isInteger(c.number) && c.number > 0 ? c.number : fallbackNumber,
+    players: (c.players ?? []).map(p => String(p).trim()).filter(Boolean),
+    // '' is "not set": campaigns from before version 5 didn't record a mode.
+    mode: MODES[c.mode] ? c.mode : '',
+    defeats: Math.max(0, parseInt(c.defeats, 10) || 0),
+    started: c.started || firstVisit(locations),
+    keywords,
+    locations,
+  };
 }
 
 // ---------- Derived state ----------
 
-const owned = () => new Map(data.keywords.map(k => [k.name, k]));
+// The newest campaign is the one in play; the menu shows it unless another one is picked.
+const newest = () => data.campaigns.reduce((a, b) => (b.number > a.number ? b : a));
+const camp = () => data.campaigns.find(c => c.id === ui.campaign) ?? newest();
+const allVisits = locs => locs.flatMap(l => l.visits).sort();
+const firstVisit = locs => allVisits(locs)[0] ?? '';
+// A campaign runs from its start to its last visit; the newest one is still going, so it has no end yet.
+const campDates = c => `${fmtDay(c.started)} — ${c === newest() ? '' : fmtDay(allVisits(c.locations).at(-1))}`.trim();
+const campLabel = c => `Campaign #${c.number} ${campDates(c)}`;
+// Only a campaign without locations can go, and never the last one.
+const canDeleteCamp = c => !c.locations.length && data.campaigns.length > 1;
+
+const owned = () => new Map(camp().keywords.map(k => [k.name, k]));
 const locNumber = s => String(s).trim().replace(/^#/, '').toUpperCase();
 const cardNumber = s => String(s).trim().replace(/^#/, '');
 const mapEntry = n => atlas[locNumber(n)] ?? {};
@@ -102,13 +142,13 @@ function locationStatus(loc, have) {
   return 'cleared';
 }
 
-const questsAt = loc => data.keywords.filter(k => k.gainedAt === loc.number);
+const questsAt = loc => camp().keywords.filter(k => k.gainedAt === loc.number);
 const byQuest = (a, b) => (a.done - b.done) || (num(a.quest) - num(b.quest)) || a.name.localeCompare(b.name);
 
 // Keywords that unticked options need but we don't have yet.
 function wantedKeywords(have) {
   const map = new Map();
-  for (const loc of data.locations) {
+  for (const loc of camp().locations) {
     for (const o of loc.options) {
       if (o.done) continue;
       for (const k of o.keywords) {
@@ -121,7 +161,7 @@ function wantedKeywords(have) {
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-const usages = name => data.locations.flatMap(loc => loc.options.filter(o => o.keywords.includes(name)).map(o => ({ loc, o })));
+const usages = name => camp().locations.flatMap(loc => loc.options.filter(o => o.keywords.includes(name)).map(o => ({ loc, o })));
 
 function matches(loc, q) {
   if (!q) return true;
@@ -157,7 +197,7 @@ const locRef = (loc, done = false) =>
   `<button class="locref ${done ? 'done' : ''}" data-action="goto-loc" data-loc="${esc(loc.id)}" title="${esc(loc.name)}">#${esc(loc.number)}</button>`;
 
 function locRefByNumber(n) {
-  const loc = data.locations.find(l => l.number === locNumber(n));
+  const loc = camp().locations.find(l => l.number === locNumber(n));
   return loc ? locRef(loc) : `#${esc(n)}`;
 }
 
@@ -188,12 +228,26 @@ function wantedList(wanted, have) {
 
 // ---------- Views ----------
 
+// Who played, how, and how often we lost, from the campaign sheet.
+function campaignLine(c) {
+  const d = c.defeats;
+  const bits = [
+    c === newest() ? c.started && `started ${fmtDay(c.started)}` : campDates(c),
+    c.players.length && `Players: ${c.players.map(esc).join(', ')}`,
+    c.mode && `${MODES[c.mode]} mode`,
+    `${d || 'no'} defeat${d === 1 ? '' : 's'}`,
+  ].filter(Boolean);
+  // Each dot sticks to the item before it, so a wrapped line never starts with one.
+  return `<p class="campline"><b>Campaign #${c.number}</b> ${bits.map(b => `<span>${b}</span>`).join('&nbsp;· ')}</p>`;
+}
+
 function viewOverview(have) {
-  const ready = data.locations.filter(l => locationStatus(l, have) === 'ready').sort(byNumber);
-  const open = data.keywords.filter(k => !k.done).sort(byQuest);
+  const c = camp();
+  const ready = c.locations.filter(l => locationStatus(l, have) === 'ready').sort(byNumber);
+  const open = c.keywords.filter(k => !k.done).sort(byQuest);
   const stats = [
-    [data.keywords.length, 'Keywords'],
-    [data.locations.length, 'Locations'],
+    [c.keywords.length, 'Keywords'],
+    [c.locations.length, 'Locations'],
     [ready.length, 'Ready to visit'],
     [open.length, 'Open quests'],
   ].map(([n, label]) => `<div class="stat"><b>${n}</b><span>${label}</span></div>`).join('');
@@ -209,13 +263,14 @@ function viewOverview(have) {
       </span>
     </li>`).join('')}</ul>` : empty('Nothing waiting right now. New keywords will unlock more options.');
 
-  const advs = data.locations.flatMap(loc => loc.adventures.map(a => ({ loc, a })))
+  const advs = c.locations.flatMap(loc => loc.adventures.map(a => ({ loc, a })))
     .sort((x, y) => (num(x.a.card) - num(y.a.card)) || byNumber(x.loc, y.loc));
   const advHtml = advs.length ? `<ul class="list">${advs.map(({ loc, a }) => `<li>
       ${advChip(a)}<span>${esc(a.name)}</span><span class="meta push">from ${locRef(loc)}</span>
     </li>`).join('')}</ul>` : empty('No adventure cards yet.');
 
-  return `<div class="stats">${stats}</div>
+  return `${campaignLine(c)}
+    <div class="stats">${stats}</div>
     <div class="cols">
       <div>
         <section class="section"><h2>Ready to visit <small>options we can do now</small></h2>${readyHtml}</section>
@@ -275,28 +330,30 @@ function locCard(loc, have) {
 }
 
 function locList(have) {
-  if (!data.locations.length) return empty(editing() ? 'No locations yet — add the first one you visited.' : 'No locations logged yet.');
+  const locs = camp().locations;
+  if (!locs.length) return empty(editing() ? 'No locations yet — add the first one you visited.' : 'No locations logged yet.');
   const status = l => locationStatus(l, have);
   // Locations without timestamps predate them; array order is the order they were added.
-  const index = new Map(data.locations.map((l, i) => [l, i]));
-  const newest = time => (a, b) => (time(b) || '').localeCompare(time(a) || '') || index.get(b) - index.get(a);
+  const index = new Map(locs.map((l, i) => [l, i]));
+  const recent = time => (a, b) => (time(b) || '').localeCompare(time(a) || '') || index.get(b) - index.get(a);
   const sorters = {
     number: byNumber,
-    visited: newest(lastVisit),
-    added: newest(l => l.created),
-    modified: newest(l => l.updated || l.created),
+    visited: recent(lastVisit),
+    added: recent(l => l.created),
+    modified: recent(l => l.updated || l.created),
     atlas: (a, b) => (num(atlasOf(a)) - num(atlasOf(b))) || byNumber(a, b),
     status: (a, b) => (STATUS_ORDER[status(a)] - STATUS_ORDER[status(b)]) || byNumber(a, b),
   };
-  const list = data.locations
+  const list = locs
     .filter(l => (ui.status === 'all' || status(l) === ui.status) && matches(l, ui.q.trim()))
     .sort(sorters[ui.sort]);
   return list.length ? `<div class="grid">${list.map(l => locCard(l, have)).join('')}</div>` : empty('No locations match.');
 }
 
 function viewLocations(have) {
-  const counts = { all: data.locations.length, ready: 0, locked: 0, cleared: 0 };
-  data.locations.forEach(l => counts[locationStatus(l, have)]++);
+  const locs = camp().locations;
+  const counts = { all: locs.length, ready: 0, locked: 0, cleared: 0 };
+  locs.forEach(l => counts[locationStatus(l, have)]++);
   const seg = ['all', 'ready', 'locked', 'cleared'].map(s =>
     `<button data-action="status" data-v="${s}" class="${ui.status === s ? 'active' : ''}">${s === 'all' ? 'All' : STATUS[s]} <span class="n">${counts[s]}</span></button>`).join('');
   const sorts = [['visited', 'Visited'], ['number', 'Number'], ['status', 'Status']]
@@ -343,7 +400,7 @@ function keywordTable(kws, have) {
 }
 
 function viewKeywords(have) {
-  const kws = [...data.keywords].sort(byQuest);
+  const kws = [...camp().keywords].sort(byQuest);
   const complete = kws.filter(k => k.done).length;
   const add = editing() ? `<form class="toolbar" data-form="add-kw">
       <input class="search" name="kw" list="kwAll" required autocomplete="off" placeholder="New keyword" aria-label="New keyword">
@@ -360,13 +417,31 @@ const VIEWS = { overview: viewOverview, locations: viewLocations, keywords: view
 
 function render() {
   const have = owned();
-  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.v === tab));
-  const counts = { locations: data.locations.length, keywords: data.keywords.filter(k => !k.done).length };
+  document.querySelectorAll('.tablist button').forEach(b => b.classList.toggle('active', b.dataset.v === tab));
+  const c = camp();
+  const counts = { locations: c.locations.length, keywords: c.keywords.filter(k => !k.done).length };
   document.querySelectorAll('[data-count]').forEach(el => { el.textContent = counts[el.dataset.count]; });
   $('#view').innerHTML = VIEWS[tab](have);
   $('#kwAll').innerHTML = [...new Set([...have.keys(), ...wantedKeywords(have).map(w => w.name)])].sort()
     .map(k => `<option value="${esc(k)}">`).join('');
+  renderCampaignBar();
   renderChrome();
+}
+
+// The campaign menu, newest first, between the new (+) and edit (pencil) buttons.
+const ICONS = {
+  plus: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  pencil: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5l2.5 2.5L6 12.5l-3.5 1 1-3.5zM9.5 4l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+};
+
+function renderCampaignBar() {
+  const c = camp();
+  const options = [...data.campaigns].sort((a, b) => b.number - a.number)
+    .map(x => `<option value="${esc(x.id)}" ${x === c ? 'selected' : ''}>${esc(campLabel(x))}</option>`).join('');
+  $('#campaignBar').innerHTML = `
+    ${editing() ? `<button class="icon" data-action="new-campaign" title="Start a new campaign" aria-label="New campaign">${ICONS.plus}</button>` : ''}
+    <select data-input="campaign" aria-label="Campaign">${options}</select>
+    ${editing() ? `<button class="icon" data-action="edit-campaign" title="Edit campaign #${c.number}" aria-label="Edit campaign #${c.number}">${ICONS.pencil}</button>` : ''}`;
 }
 
 function renderChrome() {
@@ -403,21 +478,22 @@ function commit(message) {
   if (message && mode === 'github') save(message);
 }
 
-const findLoc = id => data.locations.find(l => l.id === id);
+const findLoc = id => camp().locations.find(l => l.id === id);
 const touch = loc => { loc.updated = new Date().toISOString(); commit(); };
 
 function addKeyword(name, gainedAt = '', quest = '') {
   const n = norm(name);
   if (!n) return false;
-  if (data.keywords.some(k => k.name === n)) { toast(`${n} is already in the list`); return false; }
-  data.keywords.push({ name: n, quest: cardNumber(quest), done: false, gainedAt: locNumber(gainedAt), note: '' });
+  const { keywords } = camp();
+  if (keywords.some(k => k.name === n)) { toast(`${n} is already in the list`); return false; }
+  keywords.push({ name: n, quest: cardNumber(quest), done: false, gainedAt: locNumber(gainedAt), note: '' });
   commit(`Add keyword ${n}`);
   toast(`Added ${n}`);
   return true;
 }
 
 function renameKeyword(from, to) {
-  for (const loc of data.locations) {
+  for (const loc of camp().locations) {
     loc.options.forEach(o => { o.keywords = o.keywords.map(k => k === from ? to : k); });
   }
 }
@@ -484,7 +560,7 @@ function openLocDialog(id) {
 function suggestCard(li) {
   const card = li.querySelector('[name=qcard]');
   if (card.value && !card.dataset.auto) return;
-  const k = data.keywords.find(x => x.name === norm(li.querySelector('[name=qkw]').value));
+  const k = camp().keywords.find(x => x.name === norm(li.querySelector('[name=qkw]').value));
   card.value = k?.quest ?? '';
   card.dataset.auto = card.value ? '1' : '';
 }
@@ -506,9 +582,10 @@ function saveLocDialog() {
   const f = $('#locForm');
   const el = f.elements;
   const id = f.dataset.id;
+  const c = camp();
   const number = locNumber(el.number.value);
   if (!number) { toast('A location needs a number'); el.number.focus(); return false; }
-  if (data.locations.some(l => l.number === number && l.id !== id)) { toast(`Location #${number} already exists`); el.number.focus(); return false; }
+  if (c.locations.some(l => l.number === number && l.id !== id)) { toast(`Location #${number} already exists`); el.number.focus(); return false; }
   const field = (li, name) => li.querySelector(`[name=${name}]`);
   const options = [...$('#optRows').children].map(li => {
     const keywords = li.dataset.kind === 'none' ? [] : splitKw(field(li, 'keywords').value);
@@ -527,17 +604,17 @@ function saveLocDialog() {
   }).filter(Boolean).sort();
   const m = mapEntry(number);
   const loc = { id: id || uid(), number, name: el.locName.value.trim() || m.name || '', atlasPage: el.atlasPage.value.trim() || m.page || '', options, adventures, notes: el.notes.value.trim(), dungeonDone: !!m.dungeon && el.dungeonDone.checked, visits };
-  const i = data.locations.findIndex(l => l.id === loc.id);
+  const i = c.locations.findIndex(l => l.id === loc.id);
   const now = new Date().toISOString();
-  Object.assign(loc, { created: i >= 0 ? data.locations[i].created : now, updated: now });
+  Object.assign(loc, { created: i >= 0 ? c.locations[i].created : now, updated: now });
   // Quests are keywords linked by gainedAt: unlink the old ones, then add or update each row.
-  if (i >= 0) data.keywords.forEach(k => { if (k.gainedAt === data.locations[i].number) k.gainedAt = ''; });
+  if (i >= 0) c.keywords.forEach(k => { if (k.gainedAt === c.locations[i].number) k.gainedAt = ''; });
   for (const q of quests) {
-    let k = data.keywords.find(x => x.name === q.name);
-    if (!k) data.keywords.push(k = { name: q.name, quest: '', done: false, gainedAt: '', note: '' });
+    let k = c.keywords.find(x => x.name === q.name);
+    if (!k) c.keywords.push(k = { name: q.name, quest: '', done: false, gainedAt: '', note: '' });
     Object.assign(k, q, { quest: q.quest || k.quest, gainedAt: number });
   }
-  if (i >= 0) data.locations[i] = loc; else data.locations.push(loc);
+  if (i >= 0) c.locations[i] = loc; else c.locations.push(loc);
   commit(`${i >= 0 ? 'Edit' : 'Add'} location #${number}`);
   return true;
 }
@@ -545,7 +622,7 @@ function saveLocDialog() {
 // ---------- Keyword dialog ----------
 
 function openKwDialog(name) {
-  const k = data.keywords.find(x => x.name === name);
+  const k = camp().keywords.find(x => x.name === name);
   if (!k) return;
   const f = $('#kwForm');
   f.dataset.kw = k.name;
@@ -558,11 +635,11 @@ function openKwDialog(name) {
 
 function saveKwDialog() {
   const f = $('#kwForm');
-  const k = data.keywords.find(x => x.name === f.dataset.kw);
+  const k = camp().keywords.find(x => x.name === f.dataset.kw);
   const name = norm(f.elements.kwName.value);
   if (!name) return false;
   if (name !== k.name) {
-    if (data.keywords.some(x => x.name === name)) { toast(`${name} is already in the list`); return false; }
+    if (camp().keywords.some(x => x.name === name)) { toast(`${name} is already in the list`); return false; }
     renameKeyword(k.name, name);
     k.name = name;
   }
@@ -570,6 +647,50 @@ function saveKwDialog() {
   k.gainedAt = locNumber(f.elements.gainedAt.value);
   k.note = f.elements.note.value.trim();
   commit(`Edit keyword ${k.name}`);
+  return true;
+}
+
+// ---------- Campaign dialog ----------
+
+const playerRowHtml = name => `<li data-kind="player">
+  <span class="c-main"><input name="player" autocomplete="off" value="${esc(name)}" placeholder="Player name" aria-label="Player name"></span>
+  <button type="button" class="c-x" data-action="remove-row" aria-label="Remove">✕</button>
+</li>`;
+
+// With no campaign this starts a new one, which asks who's playing (filled in from the newest campaign).
+function openCampDialog(c) {
+  const f = $('#campForm');
+  f.dataset.id = c?.id ?? '';
+  $('#campTitle').textContent = c ? `Campaign #${c.number}` : `New campaign #${newest().number + 1}`;
+  $('#campIntro').hidden = !!c;
+  const players = (c ?? newest()).players;
+  $('#playerRows').innerHTML = (players.length ? players : ['']).map(playerRowHtml).join('');
+  f.elements.mode.value = c ? c.mode : 'normal';
+  f.elements.defeats.value = c?.defeats ?? 0;
+  $('#defeatsField').hidden = !c;
+  $('#campForm [data-action=delete-campaign]').hidden = !c || !canDeleteCamp(c);
+  $('#campSubmit').textContent = c ? 'Save' : 'Start campaign';
+  $('#campDialog').showModal();
+  if (!c) $('#playerRows input').focus();
+}
+
+function saveCampDialog() {
+  const f = $('#campForm');
+  const el = f.elements;
+  const players = [...$('#playerRows').querySelectorAll('[name=player]')].map(i => i.value.trim()).filter(Boolean);
+  const mode = MODES[el.mode.value] ? el.mode.value : '';
+  if (!f.dataset.id) {
+    const c = Object.assign(newCampaign(newest().number + 1), { players, mode });
+    data.campaigns.push(c);
+    ui.campaign = c.id;
+    ui.q = '';
+    commit(`Add campaign #${c.number}`);
+    toast(`Started campaign #${c.number}`);
+    return true;
+  }
+  const c = data.campaigns.find(x => x.id === f.dataset.id);
+  Object.assign(c, { players, mode, defeats: Math.max(0, parseInt(el.defeats.value, 10) || 0) });
+  commit(`Edit campaign #${c.number}`);
   return true;
 }
 
@@ -612,6 +733,12 @@ function restoreDraft() {
   let draft;
   try { draft = JSON.parse(store.get(LS.draft)); } catch {}
   if (!draft?.data) return;
+  // A draft from before campaigns holds every location in one list; restoring it would undo the split.
+  if ((draft.data.version ?? 1) < 5) {
+    store.del(LS.draft);
+    toast(`Dropped unsaved changes from ${fmtDate(draft.at)}: they were made before campaigns were added`);
+    return;
+  }
   if (JSON.stringify(migrate(draft.data)) === JSON.stringify(data)) { store.del(LS.draft); return; }
   if (confirm(`There are unsaved changes in this browser from ${fmtDate(draft.at)}. Restore them?`)) {
     data = migrate(draft.data);
@@ -720,7 +847,7 @@ const actions = {
     window.scrollTo(0, 0);
   },
   'toggle-opt'(el) { const loc = findLoc(el.dataset.loc); const o = loc.options[el.dataset.i]; o.done = !o.done; touch(loc); },
-  'toggle-kw'(el) { const k = data.keywords.find(x => x.name === el.dataset.kw); k.done = !k.done; commit(); },
+  'toggle-kw'(el) { const k = camp().keywords.find(x => x.name === el.dataset.kw); k.done = !k.done; commit(); },
   'new-loc'() { openLocDialog(null); },
   'edit-loc'(el) { openLocDialog(el.dataset.loc); },
   'add-opt'() { appendRow($('#optRows'), optRowHtml({ keywords: [], done: false, note: '' }, 'kw')); },
@@ -739,7 +866,8 @@ const actions = {
   'delete-loc'() {
     const loc = findLoc($('#locForm').dataset.id);
     if (!confirm(`Delete location #${loc.number}${loc.name ? ` (${loc.name})` : ''}? Its keywords stay in the list.`)) return;
-    data.locations = data.locations.filter(l => l !== loc);
+    const c = camp();
+    c.locations = c.locations.filter(l => l !== loc);
     $('#locDialog').close();
     commit(`Delete location #${loc.number}`);
   },
@@ -747,11 +875,25 @@ const actions = {
   'delete-kw'() {
     const name = $('#kwForm').dataset.kw;
     if (!confirm(`Remove ${name} from the keywords we have? Locations that need it will show it as missing again.`)) return;
-    data.keywords = data.keywords.filter(k => k.name !== name);
+    const c = camp();
+    c.keywords = c.keywords.filter(k => k.name !== name);
     $('#kwDialog').close();
     commit(`Remove keyword ${name}`);
   },
   'got-kw'(el) { addKeyword(el.dataset.kw); },
+  'new-campaign'() { openCampDialog(null); },
+  'edit-campaign'() { openCampDialog(camp()); },
+  'add-player'() { appendRow($('#playerRows'), playerRowHtml('')); },
+  'delete-campaign'() {
+    const c = data.campaigns.find(x => x.id === $('#campForm').dataset.id);
+    if (!canDeleteCamp(c)) return;
+    const n = c.keywords.length;
+    if (!confirm(`Delete campaign #${c.number}?${n ? ` Its ${n} keyword${n === 1 ? '' : 's'} go${n === 1 ? 'es' : ''} with it.` : ''}`)) return;
+    data.campaigns = data.campaigns.filter(x => x !== c);
+    ui.campaign = '';
+    $('#campDialog').close();
+    commit(`Delete campaign #${c.number}`);
+  },
   'close-dialog'(el) { el.closest('dialog').close(); },
   editor() {
     const f = $('#connectForm');
@@ -788,6 +930,8 @@ document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e =
 document.addEventListener('input', e => {
   if (e.target.dataset.input === 'q') { ui.q = e.target.value; $('#locList').innerHTML = locList(owned()); }
   if (e.target.dataset.input === 'sort') { ui.sort = e.target.value; render(); }
+  // Another campaign has other locations, so a search for this one's would find nothing there.
+  if (e.target.dataset.input === 'campaign') { ui.campaign = e.target.value; ui.q = ''; render(); }
   if (e.target === $('#locForm').elements.number) suggestFromMap();
   if (e.target.name === 'qkw') suggestCard(e.target.closest('li'));
   if (e.target.name === 'qcard' || e.target.name === 'notes') e.target.dataset.auto = '';
@@ -800,6 +944,8 @@ document.addEventListener('submit', async e => {
     if (saveLocDialog()) $('#locDialog').close();
   } else if (f.id === 'kwForm') {
     if (saveKwDialog()) $('#kwDialog').close();
+  } else if (f.id === 'campForm') {
+    if (saveCampDialog()) $('#campDialog').close();
   } else if (f.dataset.form === 'add-kw') {
     if (addKeyword(f.elements.kw.value, f.elements.gainedAt.value, f.elements.quest.value)) $('[data-form=add-kw] [name=kw]').focus();
   } else if (f.id === 'connectForm') {

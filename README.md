@@ -8,6 +8,7 @@ A single-page tracker for our Sleeping Gods campaign: the keywords we have, the 
 
 ## What it tracks
 
+- **Campaigns**: each run of the game from the start is a campaign with its own keywords and locations, so a location or keyword can turn up again in a later campaign. The menu on the right of the tab bar switches between campaigns, newest first, each with the date it started and, once a newer campaign exists, the date of its last visit (`Campaign #1 13/11/2026 — 18/12/2026`). The page opens on the newest one. The overview shows the campaign's players, mode (Normal, Easy or Brutal) and number of defeats. In the editor, **+** next to the menu starts a new campaign (it asks who's playing), and the pencil edits the players, mode and defeats. A campaign can be deleted from the pencil dialog only while it has no locations.
 - **Keywords & quests**: every quest is a keyword plus its quest card number (leave the number empty if you don't know it yet). Each keyword records the location it was gained at and the locations whose options use it. Tick a keyword off when its quest is complete; a completed keyword still counts as one we have.
 - **Locations** by number, with an optional name and atlas page. Each location has **options**: an option that needs one or more keywords, or an option with no keyword (`none`). Tick an option off once you've done it. A location can also hold **adventure cards**, each with a card number and a name. Locations with a dungeon (Dungeons expansion: 52, 92, 104, 146, 181, 217) get a dungeon marker automatically, with a tick for when the dungeon is done. Ports (the 20 places with a building icon on the map, e.g. 130 Zikura Trading Post) get `Port: <name>` at the top of their notes when you add them, and 188 gets `Zoo (marketplace)`. A location also lists the quests (keywords) gained there; you can add them from the location's edit screen.
 
@@ -37,7 +38,7 @@ The overview lists locations we can go back to, the adventure cards we've collec
    - Repository access: **Only select repositories** → this repository
    - Permissions → Repository permissions → **Contents: Read and write**
 2. On the site, click **Editor login** at the bottom and paste the token. The owner and repository are filled in automatically when the site runs on `github.io`.
-3. Adding, editing or deleting a location or keyword, and logging a visit, saves straight away. Ticking boxes is saved when you click **Save**. Every save commits `data.json`, and viewers see the update within a minute or two.
+3. Adding, editing or deleting a campaign, location or keyword, and logging a visit, saves straight away. Ticking boxes is saved when you click **Save**. Every save commits `data.json`, and viewers see the update within a minute or two.
 
 The token is stored only in the editor's browser. Unsaved changes are kept as a draft in that browser until you save them. Use **Log out** in the footer to remove the token.
 

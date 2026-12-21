@@ -28,8 +28,8 @@ This is a campaign tracker for the board game Sleeping Gods, covering the Dungeo
 The app is two files:
 - **`index.html`** holds:
   - all the CSS: tokens on `:root`, with dark mode under `prefers-color-scheme`;
-  - the page shell;
-  - three `<dialog>`s: location, keyword and editor login.
+  - the page shell, with the campaign menu (`#campaignBar`) on the right of the tab bar;
+  - four `<dialog>`s: location, keyword, campaign and editor login.
 
   Its Content-Security-Policy allows:
   - scripts only from `app.js` (no inline `<script>` or `on…=` handlers);
@@ -40,12 +40,12 @@ The app is two files:
 - **`app.js`** holds everything else, in this order:
   1. config and state;
   2. `migrate()`;
-  3. derived state (status, wanted keywords, search);
+  3. derived state (the selected campaign, status, wanted keywords, search);
   4. rendering helpers;
   5. the three views (Overview, Locations, Keywords);
   6. `render()`;
   7. mutations (`commit()`);
-  8. the location and keyword dialogs;
+  8. the location, keyword and campaign dialogs;
   9. loading and saving through the GitHub API;
   10. event wiring.
 
@@ -55,7 +55,7 @@ Patterns to follow:
   - `data-action="x"` calls `actions.x(el)`.
   - `data-input` handles typing. The search box re-renders only `#locList`, so it keeps focus.
   - Forms go through the single `submit` listener, which picks the form by its `id` or `data-form`.
-- **View state:** `ui = { q, status, sort }` holds the search text, status filter and sort. It isn't saved.
+- **View state:** `ui = { q, status, sort, campaign }` holds the search text, status filter, sort and the campaign picked in the menu (`''` means the newest). It isn't saved, so the page always opens on the newest campaign. Picking a campaign clears the search.
   - The default sort is `visited`, most recent visit first.
   - Visited, Number and Status are buttons. Added, Modified and Atlas sit in the "More…" select.
 - **Modes:**
@@ -63,11 +63,15 @@ Patterns to follow:
   - `github`: editor login with a token.
   - `local`: edit, then download `data.json`.
 
-### Data model (`data.json`, version 4)
+### Data model (`data.json`, version 5)
 
 ```js
-{ version: 4, updatedAt: ISO,
-  keywords: [{ name: 'FALCON', quest: '6', done: true, gainedAt: '34', note: '' }],
+{ version: 5, updatedAt: ISO,
+  campaigns: [{ id: 'k3j9x0aa', number: 2, players: ['…'], mode: 'normal', defeats: 0, started: ISO,
+                keywords: [ … ], locations: [ … ] }] }   // one entry per campaign, oldest first
+
+// Inside each campaign:
+{ keywords: [{ name: 'FALCON', quest: '6', done: true, gainedAt: '34', note: '' }],
   locations: [{ id: 'pmc8m46k', number: '34', name: '', atlasPage: '2',
     options: [{ keywords: ['RAID'], done: true, note: '' }],  // keywords: [] is the "none" option
     adventures: [{ card: '30', name: "Ratolde's Spear" }],     // no done flag, by request
@@ -76,6 +80,11 @@ Patterns to follow:
     created: ISO, updated: ISO }] }
 ```
 
+- **Campaigns.** Each campaign is a run of the game from the start, with its own keywords and locations. Everything below applies within one campaign: location numbers and keyword names are unique per campaign, and `gainedAt` points at a location in the same campaign.
+  - In code, `camp()` is the campaign on screen and `newest()` the one with the highest `number`. Views and mutations use `camp().keywords` and `camp().locations`, never a campaign by position.
+  - `mode` is `normal`, `easy` (from the errata) or `brutal`, or `''` for "not set". `defeats` counts the defeat boxes on the campaign sheet.
+  - The menu shows `Campaign #2 18/12/2026 —`: the start date (`started`), then the last visit for every campaign but the newest. Days use `fmtDay` (dd/mm/yyyy).
+  - A campaign can be deleted only while it has no locations, and never the last one (`canDeleteCamp`).
 - **Quests.** A quest is a keyword plus its quest card number in `quest`, which may be `''`. Quests have no name.
 - **Quests gained here.** These are the keywords whose `gainedAt` is the location's number.
 - **Completed keywords.** `done` on a keyword means its quest is complete. The keyword still counts as one we have.
@@ -97,12 +106,15 @@ History:
 - v1 kept quests on the locations; v2 folded them into keywords.
 - v3 added port notes; v4 added the other map notes (188's zoo) once.
 - `visits` came later without a version bump; it defaults to `[created]`.
+- v5 added campaigns. `migrate()` wraps older data into one campaign (#1, mode not set, started at its first visit).
+  - On 21 Dec 2026 the owner's data was split by hand. Campaign #1 runs from 13/11/2026 to location 30 on 18/12/2026; campaign #2 starts with location 2 on 18/12/2026, together with the keywords gained at its locations.
+  - `restoreDraft()` drops a draft older than v5, because restoring it would merge the campaigns again.
 
 ### Saving
 
 - **`commit(message)`** marks the data dirty, keeps a draft in `localStorage` (`sgt-draft`) and re-renders.
   - With a message and an editor login, it also saves straight away and uses the message as the commit message.
-  - Actions that save this way: adding, editing or deleting a location or keyword, and "Log visit".
+  - Actions that save this way: adding, editing or deleting a campaign, location or keyword, and "Log visit".
 - **Ticks** (options, quests, dungeon) call `commit()` without a message, so they wait for the **Save** button, which commits as `Update campaign tracker`.
   - Ticking a location's option or dungeon also sets the location's `updated` (`touch()`).
 - **`save()`** sends one PUT at a time; a save requested meanwhile is queued.
@@ -141,7 +153,8 @@ History:
   - `.dgn`: red dungeon accents, also used for the dungeon section of the location dialog.
   - `.adv`: adventure card chips.
 - **Breakpoints:** 860px (the overview drops to one column) and 640px (phones). Check layouts at 360, 390, 900 and 1280px.
-- **Overview:** the left column has Ready to visit, then Adventure cards. The right column has Open quests, then Keywords we need.
+- **Campaign bar:** in the tab bar, `.tablist` holds the tabs and `.campaign` holds the + button, the menu and the pencil (the buttons only for the editor). When they don't fit on one row, the campaign bar wraps; on phones it takes the top row at full width.
+- **Overview:** `.campline` at the top names the campaign, its dates, players, mode and defeats. The left column has Ready to visit, then Adventure cards. The right column has Open quests, then Keywords we need.
 - **Keywords tab:** an aligned table (tick, keyword, card, gained at, used at, note, edit), with completed keywords grouped below. On phones it becomes stacked rows.
 
 ## Checking a change
@@ -206,12 +219,13 @@ Do this only when the owner asks, and only after `git pull --rebase`:
 ```python
 import json
 d = json.load(open('data.json'))
-# … change d …
+c = next(c for c in d['campaigns'] if c['number'] == 2)   # the campaign to change
+# … change c['locations'], c['keywords'] …
 open('data.json', 'w').write(json.dumps(d, indent=2, ensure_ascii=False) + '\n')  # same bytes as the site's JSON.stringify(data, null, 2) + '\n'
 ```
 
 1. Set `updatedAt` to now.
-2. Give each new location an 8-character id and every field that `migrate()` produces.
+2. Give each new location or campaign an 8-character id and every field that `migrate()` produces, in the same order.
 3. Leave `version` alone.
 4. Open the page locally to check the result.
 5. Commit with a message like the site's, for example `Add location 94` or `Set when location 36 was added`, then pull and push.
@@ -219,4 +233,5 @@ open('data.json', 'w').write(json.dumps(d, indent=2, ensure_ascii=False) + '\n')
 ## Open items (as of 2026-12-21)
 
 - **Offered but not taken up:** debounced autosave for ticks, and remembering the chosen sort in each browser.
+- **Campaign backup:** before the split into campaigns (21 Dec 2026), `data.json` was copied to `../sleeping-gods-tracker-backups/data-2026-12-21-before-campaigns.json`, and the local tag `backup-before-campaigns` (not pushed) marks the last v4 commit.
 - **Backup branch:** the local branch `backup-before-rewrite`, never pushed, holds the history from before the attribution lines were removed on 20 Nov 2026. Delete it once the owner agrees.
