@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-21T07:28:30.850Z",
+  "updatedAt": "2026-12-21T07:28:45.376Z",
   "campaigns": [
     {
       "id": "6bpithdo",
@@ -1274,13 +1274,13 @@
           "atlasPage": "2",
           "options": [],
           "adventures": [],
-          "notes": "NEW Campaign\nSearch skeleton",
+          "notes": "Search skeleton",
           "dungeonDone": false,
           "visits": [
             "2026-12-18T19:48:23.919Z"
           ],
           "created": "2026-12-18T19:48:33.887Z",
-          "updated": "2026-12-18T19:50:26.898Z"
+          "updated": "2026-12-21T07:28:45.372Z"
         },
         {
           "id": "pbrsvwn4",
