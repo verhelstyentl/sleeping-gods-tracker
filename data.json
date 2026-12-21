@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-21T07:28:08.781Z",
+  "updatedAt": "2026-12-21T07:28:30.850Z",
   "campaigns": [
     {
       "id": "6bpithdo",
@@ -1207,8 +1207,12 @@
     {
       "id": "xzngdu2y",
       "number": 2,
-      "players": [],
-      "mode": "",
+      "players": [
+        "Benjamin",
+        "Joery",
+        "Yentl"
+      ],
+      "mode": "normal",
       "defeats": 0,
       "started": "2026-12-18T19:48:23.919Z",
       "keywords": [
