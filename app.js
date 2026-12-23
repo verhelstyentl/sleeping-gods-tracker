@@ -40,6 +40,8 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const norm = k => String(k ?? '').trim().toUpperCase();
 const splitKw = s => s.split(/[,+]/).map(norm).filter(Boolean);
+// One keyword: '' when nothing is filled in, null when it's several.
+const oneKw = s => { const names = splitKw(s); return names.length > 1 ? null : names[0] ?? ''; };
 // A function declaration, so emptyData() can use it before the rest of this file has run.
 function uid() { return Math.random().toString(36).slice(2, 10); }
 const validId = id => typeof id === 'string' && /^[a-z0-9]+$/i.test(id);
@@ -517,14 +519,17 @@ function commit(message) {
 const findLoc = id => camp().locations.find(l => l.id === id);
 const touch = loc => { loc.updated = new Date().toISOString(); commit(); };
 
-function addKeyword(name, gainedAt = '', quest = '') {
-  const n = norm(name);
-  if (!n) return false;
+// Takes one keyword or several, written as in a location's options.
+function addKeyword(text, gainedAt = '', quest = '') {
+  const names = [...new Set(splitKw(text))];
+  if (!names.length) return false;
+  if (names.length > 1 && cardNumber(quest)) { toast('A card # belongs to one keyword, so add these one at a time'); return false; }
   const { keywords } = camp();
-  if (keywords.some(k => k.name === n)) { toast(`${n} is already in the list`); return false; }
-  keywords.push({ name: n, quest: cardNumber(quest), done: false, gainedAt: locNumber(gainedAt), note: '' });
-  commit(`Add keyword ${n}`);
-  toast(`Added ${n}`);
+  const added = names.filter(n => !keywords.some(k => k.name === n));
+  if (!added.length) { toast(`${names.join(', ')} ${names.length > 1 ? 'are' : 'is'} already in the list`); return false; }
+  keywords.push(...added.map(name => ({ name, quest: cardNumber(quest), done: false, gainedAt: locNumber(gainedAt), note: '' })));
+  commit(`Add keyword${added.length > 1 ? 's' : ''} ${added.join(', ')}`);
+  toast(`Added ${added.join(', ')}`);
   return true;
 }
 
@@ -643,6 +648,8 @@ function saveLocDialog() {
   if (c.locations.some(l => l.number === number && l.id !== id)) { toast(`Location #${number} already exists`); el.number.focus(); return false; }
   const gap = incompleteRow();
   if (gap) { toast(gap.message); gap.main.focus(); return false; }
+  const several = [...$('#questRows').querySelectorAll('[name=qkw]')].find(x => oneKw(x.value) === null);
+  if (several) { toast('A quest has one keyword, so use a row for each'); several.focus(); return false; }
   const field = (li, name) => li.querySelector(`[name=${name}]`);
   const options = [...$('#optRows').children].map(li => {
     const keywords = li.dataset.kind === 'none' ? [] : splitKw(field(li, 'keywords').value);
@@ -653,7 +660,7 @@ function saveLocDialog() {
     .map(li => ({ card: cardNumber(field(li, 'card').value), name: field(li, 'advname').value.trim() }))
     .filter(a => a.card);
   const quests = [...$('#questRows').children]
-    .map(li => ({ name: norm(field(li, 'qkw').value), quest: cardNumber(field(li, 'qcard').value), done: field(li, 'done').checked }))
+    .map(li => ({ name: oneKw(field(li, 'qkw').value), quest: cardNumber(field(li, 'qcard').value), done: field(li, 'done').checked }))
     .filter(q => q.name);
   const visits = [...$('#visitRows').children].map(li => {
     const v = field(li, 'visit').value;
@@ -696,7 +703,8 @@ function openKwDialog(name) {
 function saveKwDialog() {
   const f = $('#kwForm');
   const k = camp().keywords.find(x => x.name === f.dataset.kw);
-  const name = norm(f.elements.kwName.value);
+  const name = oneKw(f.elements.kwName.value);
+  if (name === null) { toast('Use one keyword, without commas or plus signs'); return false; }
   if (!name) return false;
   if (name !== k.name) {
     if (camp().keywords.some(x => x.name === name)) { toast(`${name} is already in the list`); return false; }
