@@ -562,11 +562,13 @@ const visitRowHtml = iso => `<li data-kind="visit" data-iso="${esc(iso)}">
   <button type="button" class="c-x" data-action="remove-row" aria-label="Remove">✕</button>
 </li>`;
 
-const questRowHtml = k => `<li data-kind="quest">
+// The row remembers its keyword, so another spelling renames it instead of adding a second one.
+const questRowHtml = k => `<li data-kind="quest" data-name="${esc(k.name)}">
   <label class="c-chk"><input type="checkbox" name="done" ${k.done ? 'checked' : ''}>Done</label>
   <span class="c-main"><input name="qkw" list="kwAll" autocomplete="off" value="${esc(k.name)}" placeholder="KEYWORD" aria-label="Keyword"></span>
   <input class="c-extra" name="qcard" autocomplete="off" value="${esc(k.quest)}" placeholder="Card # (if known)" aria-label="Quest card number">
   <button type="button" class="c-x" data-action="remove-row" aria-label="Remove">✕</button>
+  <span class="c-hint hint"></span>
 </li>`;
 
 function appendRow(list, html) {
@@ -597,13 +599,19 @@ function openLocDialog(id) {
   if (!loc) el.number.focus();
 }
 
-// A quest row's card # comes from the keyword list when the keyword is already known.
-function suggestCard(li) {
-  const card = li.querySelector('[name=qcard]');
-  if (card.value && !card.dataset.auto) return;
-  const k = camp().keywords.find(x => x.name === norm(li.querySelector('[name=qkw]').value));
-  card.value = k?.quest ?? '';
-  card.dataset.auto = card.value ? '1' : '';
+// A quest row takes its card # and tick from the keyword list when the keyword is already known, except what was
+// filled in by hand. It also says when saving would move the quest here from another location.
+function suggestQuest(li) {
+  const field = name => li.querySelector(`[name=${name}]`);
+  const known = name => camp().keywords.find(k => k.name === name);
+  const name = oneKw(field('qkw').value);
+  const k = known(name) ?? known(li.dataset.name);
+  if (!field('qcard').dataset.edited) field('qcard').value = k?.quest ?? '';
+  if (!field('done').dataset.edited) field('done').checked = !!k?.done;
+  const f = $('#locForm');
+  const here = [findLoc(f.dataset.id)?.number, locNumber(f.elements.number.value)];
+  const moves = k && k.name === name && k.gainedAt && !here.includes(k.gainedAt);
+  li.querySelector('.c-hint').textContent = moves ? `Gained at #${k.gainedAt} so far. Saving moves it here.` : '';
 }
 
 function suggestFromMap() {
@@ -660,7 +668,7 @@ function saveLocDialog() {
     .map(li => ({ card: cardNumber(field(li, 'card').value), name: field(li, 'advname').value.trim() }))
     .filter(a => a.card);
   const quests = [...$('#questRows').children]
-    .map(li => ({ name: oneKw(field(li, 'qkw').value), quest: cardNumber(field(li, 'qcard').value), done: field(li, 'done').checked }))
+    .map(li => ({ name: oneKw(field(li, 'qkw').value), quest: cardNumber(field(li, 'qcard').value), done: field(li, 'done').checked, from: li.dataset.name }))
     .filter(q => q.name);
   const visits = [...$('#visitRows').children].map(li => {
     const v = field(li, 'visit').value;
@@ -671,18 +679,22 @@ function saveLocDialog() {
   // Without the atlas we can't tell whether there's a dungeon, so its tick stays as it was.
   const dungeonDone = missing.has(CONFIG.atlas) ? !!old?.dungeonDone : !!m.dungeon && el.dungeonDone.checked;
   const loc = { id: id || uid(), number, name: el.locName.value.trim() || m.name || '', atlasPage: el.atlasPage.value.trim() || m.page || '', options, adventures, notes: el.notes.value.trim(), dungeonDone, visits };
-  const i = c.locations.findIndex(l => l.id === loc.id);
   const now = new Date().toISOString();
-  Object.assign(loc, { created: i >= 0 ? c.locations[i].created : now, updated: now });
-  // Quests are keywords linked by gainedAt: unlink the old ones, then add or update each row.
-  if (i >= 0) c.keywords.forEach(k => { if (k.gainedAt === c.locations[i].number) k.gainedAt = ''; });
-  for (const q of quests) {
-    let k = c.keywords.find(x => x.name === q.name);
+  Object.assign(loc, { created: old ? old.created : now, updated: now });
+  if (old) c.locations[c.locations.indexOf(old)] = loc; else c.locations.push(loc);
+  // Quests are keywords linked by gainedAt: unlink the old ones, then add, rename or update each row.
+  if (old) c.keywords.forEach(k => { if (k.gainedAt === old.number) k.gainedAt = ''; });
+  const known = name => c.keywords.find(k => k.name === name);
+  for (const { from, ...q } of quests) {
+    let k = known(q.name);
+    if (!k && known(from) && !quests.some(x => x.name === from)) {
+      k = known(from);
+      renameKeyword(from, q.name);
+    }
     if (!k) c.keywords.push(k = { name: q.name, quest: '', done: false, gainedAt: '', note: '' });
     Object.assign(k, q, { quest: q.quest || k.quest, gainedAt: number });
   }
-  if (i >= 0) c.locations[i] = loc; else c.locations.push(loc);
-  commit(`${i >= 0 ? 'Edit' : 'Add'} location #${number}`);
+  commit(`${old ? 'Edit' : 'Add'} location #${number}`);
   return true;
 }
 
@@ -1083,8 +1095,10 @@ document.addEventListener('input', e => {
   if (e.target.dataset.input === 'campaign') { ui.campaign = e.target.value; ui.q = ''; render(); }
   if (e.target === $('#campForm').elements.ending) showReadonly();
   if (e.target === $('#locForm').elements.number) suggestFromMap();
-  if (e.target.name === 'qkw') suggestCard(e.target.closest('li'));
-  if (e.target.name === 'qcard' || e.target.name === 'notes') e.target.dataset.auto = '';
+  if (e.target.name === 'qkw') suggestQuest(e.target.closest('li'));
+  if (e.target.name === 'qcard') e.target.dataset.edited = e.target.value ? '1' : '';
+  if (e.target.name === 'done') e.target.dataset.edited = '1';
+  if (e.target.name === 'notes') e.target.dataset.auto = '';
 });
 
 document.addEventListener('submit', async e => {

@@ -256,6 +256,8 @@ legend { padding: 0 6px; font-size: .85rem; font-weight: 700; }
 .rows .c-extra { grid-area: extra; }
 .rows .c-x { grid-area: x; border: 0; background: none; color: var(--muted); font-size: 1rem; padding: 4px 6px; cursor: pointer; }
 .rows .c-x:hover { color: var(--danger); }
+.rows .c-hint { grid-column: 2 / -1; }
+.rows .c-hint:empty { display: none; }
 .rowbtns { display: flex; gap: 8px; flex-wrap: wrap; }
 .error { color: var(--danger); font-weight: 600; }
 [name=kw], [name=keywords], [name=qkw], [name=kwName] { text-transform: uppercase; }
