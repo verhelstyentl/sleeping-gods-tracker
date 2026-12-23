@@ -18,6 +18,7 @@ let mode = 'view'; // 'view' | 'local' | 'github'
 let conn = null;
 let remoteSha = null;
 let dirty = false;
+let edits = 0; // counts changes, so a save can tell whether more came in while it was running
 let saving = false;
 let queuedSave = null; // commit message of a save requested while another was running
 let tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
@@ -485,10 +486,13 @@ function toast(msg) {
 
 // ---------- Mutations ----------
 
+const storeDraft = () => store.set(LS.draft, JSON.stringify({ data, at: Date.now() }));
+
 // Passing a message saves to GitHub right away, with that message as the commit message.
 function commit(message) {
   dirty = true;
-  store.set(LS.draft, JSON.stringify({ data, at: Date.now() }));
+  edits++;
+  storeDraft();
   render();
   if (message && mode === 'github') save(message);
 }
@@ -824,6 +828,7 @@ async function save(message = 'Update campaign tracker') {
     toast('Downloaded data.json — commit it to the repository to publish');
     return;
   }
+  const sent = edits;
   saving = true;
   renderChrome();
   try {
@@ -832,8 +837,13 @@ async function save(message = 'Update campaign tracker') {
       body: JSON.stringify({ message, content: b64encode(json), branch: conn.branch, ...(remoteSha ? { sha: remoteSha } : {}) }),
     });
     remoteSha = res.content.sha;
-    dirty = false;
-    store.del(LS.draft);
+    // Changes made while this was saving aren't on GitHub yet: they stay unsaved, and in the draft.
+    if (edits === sent) {
+      dirty = false;
+      store.del(LS.draft);
+    } else {
+      storeDraft();
+    }
     toast('Saved — viewers see it within a minute or two');
   } catch (e) {
     toast(e.status === 409 ? 'data.json changed on GitHub since you loaded it. Log out and back in to reload it.' : `Save failed: ${e.message}`);

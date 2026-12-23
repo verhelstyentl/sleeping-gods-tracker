@@ -121,6 +121,7 @@ History:
 - **Ticks** (options, quests, dungeon) call `commit()` without a message, so they wait for the **Save** button, which commits as `Update campaign tracker`.
   - Ticking a location's option or dungeon also sets the location's `updated` (`touch()`).
 - **`save()`** sends one PUT at a time; a save requested meanwhile is queued.
+  - `commit()` counts changes in `edits`. A save clears `dirty` and the draft only if nothing changed while it was running.
   - A 409 means `data.json` changed on GitHub since the page loaded. The page then asks the editor to log out and back in.
 - **`load()`** fetches `atlas.json` and `data.json` together, because the atlas must be loaded before `migrate()` adds map notes.
   - It then reconnects if a token is stored (`sgt-token`, `sgt-repo`).
