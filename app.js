@@ -437,6 +437,7 @@ function viewKeywords(have) {
 // Files that didn't load, so an empty or incomplete page isn't taken for the real campaign.
 const notices = () => [
   missing.has(CONFIG.path) && `Couldn’t load <code>${CONFIG.path}</code>. If you opened the file directly, serve the folder instead (e.g. <code>python3 -m http.server</code>).`,
+  missing.has(CONFIG.atlas) && `Couldn’t load <code>${CONFIG.atlas}</code>, so names, atlas pages, ports and dungeons from the map are missing. Reload the page to try again.`,
 ].filter(Boolean).map(empty).join('');
 
 const VIEWS = { overview: viewOverview, locations: viewLocations, keywords: viewKeywords };
@@ -633,7 +634,10 @@ function saveLocDialog() {
     return !v ? '' : v === localInput(li.dataset.iso) ? li.dataset.iso : new Date(v).toISOString();
   }).filter(Boolean).sort();
   const m = mapEntry(number);
-  const loc = { id: id || uid(), number, name: el.locName.value.trim() || m.name || '', atlasPage: el.atlasPage.value.trim() || m.page || '', options, adventures, notes: el.notes.value.trim(), dungeonDone: !!m.dungeon && el.dungeonDone.checked, visits };
+  const old = c.locations.find(l => l.id === id);
+  // Without the atlas we can't tell whether there's a dungeon, so its tick stays as it was.
+  const dungeonDone = missing.has(CONFIG.atlas) ? !!old?.dungeonDone : !!m.dungeon && el.dungeonDone.checked;
+  const loc = { id: id || uid(), number, name: el.locName.value.trim() || m.name || '', atlasPage: el.atlasPage.value.trim() || m.page || '', options, adventures, notes: el.notes.value.trim(), dungeonDone, visits };
   const i = c.locations.findIndex(l => l.id === loc.id);
   const now = new Date().toISOString();
   Object.assign(loc, { created: i >= 0 ? c.locations[i].created : now, updated: now });
@@ -891,6 +895,7 @@ async function load() {
   // The atlas has to be in before the data is migrated (port notes come from it).
   const [map, saved] = await Promise.allSettled([get(CONFIG.atlas), get(CONFIG.path)]);
   atlas = map.value ?? {};
+  if (map.status === 'rejected') missing.add(CONFIG.atlas);
   try {
     if (saved.status === 'rejected') throw saved.reason;
     data = migrate(saved.value);
