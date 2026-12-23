@@ -124,6 +124,7 @@ History:
   - `commit()` counts changes in `edits`. A save clears `dirty` and the draft only if nothing changed while it was running.
   - A 409 means `data.json` changed on GitHub since the page loaded. The page then asks the editor to log out and back in.
 - **`load()`** fetches `atlas.json` and `data.json` together, because the atlas must be loaded before `migrate()` adds map notes.
+  - A file that fails to load goes in `missing`, and `render()` says so above every view. Local editing needs `loaded`.
   - It then reconnects if a token is stored (`sgt-token`, `sgt-repo`).
   - Connecting re-reads the data through the API and calls `offerDraft()` if a draft is left over.
 - **Drafts** hold the data plus the version they were based on: `sha` (from the API) and `from` (its `updatedAt`, for local editing). `sent` is the `updatedAt` of the last save sent, so our own save isn't taken for someone else's when its answer got lost.

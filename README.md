@@ -42,7 +42,7 @@ The overview lists locations we can go back to, the adventure cards we've collec
 
 The token is stored only in the editor's browser. Unsaved changes are kept as a draft in that browser until you save them. The next time you log in there, the page asks whether to restore or discard them, and warns you if the saved campaign was changed in the meantime, because restoring would replace those newer changes. Use **Log out** in the footer to remove the token.
 
-**Edit locally instead** (in the login dialog) lets you edit without a token. **Download data.json** then exports your changes, and you commit the file yourself.
+**Edit locally instead** (in the login dialog) lets you edit without a token, once the page has loaded `data.json`. **Download data.json** then exports your changes, and you commit the file yourself.
 
 ## Running locally
 

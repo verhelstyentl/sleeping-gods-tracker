@@ -14,6 +14,8 @@ const ENDINGS = Array.from({ length: 13 }, (_, i) => String(i + 1));
 
 let data = emptyData();
 let atlas = {}; // location number -> { page, name } from atlas.json
+let loaded = false; // whether data.json has been read; until then, data is only an empty campaign
+const missing = new Set(); // files that couldn't be loaded
 let mode = 'view'; // 'view' | 'local' | 'github'
 let conn = null;
 let remoteSha = null;
@@ -432,6 +434,11 @@ function viewKeywords(have) {
     <section class="section"><h2>Still looking for <small>needed by location options</small></h2>${wantedList(wantedKeywords(have), have)}</section>`;
 }
 
+// Files that didn't load, so an empty or incomplete page isn't taken for the real campaign.
+const notices = () => [
+  missing.has(CONFIG.path) && `Couldn’t load <code>${CONFIG.path}</code>. If you opened the file directly, serve the folder instead (e.g. <code>python3 -m http.server</code>).`,
+].filter(Boolean).map(empty).join('');
+
 const VIEWS = { overview: viewOverview, locations: viewLocations, keywords: viewKeywords };
 
 function render() {
@@ -440,7 +447,7 @@ function render() {
   const c = camp();
   const counts = { locations: c.locations.length, keywords: c.keywords.filter(k => !k.done).length };
   document.querySelectorAll('[data-count]').forEach(el => { el.textContent = counts[el.dataset.count]; });
-  $('#view').innerHTML = VIEWS[tab](have);
+  $('#view').innerHTML = notices() + VIEWS[tab](have);
   $('#kwAll').innerHTML = [...new Set([...have.keys(), ...wantedKeywords(have).map(w => w.name)])].sort()
     .map(k => `<option value="${esc(k)}">`).join('');
   renderCampaignBar();
@@ -823,6 +830,8 @@ async function connect(c) {
   mode = 'github';
   dirty = false;
   savedAt = data.updatedAt;
+  loaded = true;
+  missing.delete(CONFIG.path);
   render();
   $('#connectDialog').close();
   offerDraft();
@@ -886,11 +895,11 @@ async function load() {
     if (saved.status === 'rejected') throw saved.reason;
     data = migrate(saved.value);
     savedAt = data.updatedAt;
-    render();
+    loaded = true;
   } catch {
-    render();
-    $('#view').insertAdjacentHTML('afterbegin', `<p class="empty">Couldn’t load <code>${CONFIG.path}</code>. If you opened the file directly, serve the folder instead (e.g. <code>python3 -m http.server</code>).</p>`);
+    missing.add(CONFIG.path);
   }
+  render();
   const token = store.get(LS.token);
   if (token) {
     connect({ ...repoSettings(), token }).catch(e => {
@@ -983,6 +992,12 @@ const actions = {
     (s.owner && s.repo ? f.elements.token : f.elements.owner).focus();
   },
   'edit-local'() {
+    // Without the real data, the download would replace every campaign with an empty one.
+    if (!loaded) {
+      $('#connectError').textContent = `${CONFIG.path} hasn’t been loaded, so there’s nothing to edit. Reload the page and try again.`;
+      $('#connectError').hidden = false;
+      return;
+    }
     $('#connectDialog').close();
     mode = 'local';
     render();
