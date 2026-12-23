@@ -614,6 +614,25 @@ function suggestFromMap() {
   }
 }
 
+// Each kind of row can't be saved without this field. A completely empty row is simply left out.
+const MAIN_FIELDS = {
+  kw: ['keywords', 'This option needs a keyword'],
+  quest: ['qkw', 'This quest needs a keyword'],
+  adv: ['card', 'This adventure card needs a number'],
+};
+
+// The first row that has something filled in, but not its main field.
+function incompleteRow() {
+  for (const li of $('#locForm').querySelectorAll('.rows li')) {
+    if (!MAIN_FIELDS[li.dataset.kind]) continue;
+    const [name, message] = MAIN_FIELDS[li.dataset.kind];
+    const main = li.querySelector(`[name=${name}]`);
+    const filled = [...li.querySelectorAll('input')].some(x => x !== main && (x.type === 'checkbox' ? x.checked : x.value.trim()));
+    if (filled && !main.value.replace(/[\s,+#]/g, '')) return { main, message };
+  }
+  return null;
+}
+
 function saveLocDialog() {
   const f = $('#locForm');
   const el = f.elements;
@@ -622,6 +641,8 @@ function saveLocDialog() {
   const number = locNumber(el.number.value);
   if (!number) { toast('A location needs a number'); el.number.focus(); return false; }
   if (c.locations.some(l => l.number === number && l.id !== id)) { toast(`Location #${number} already exists`); el.number.focus(); return false; }
+  const gap = incompleteRow();
+  if (gap) { toast(gap.message); gap.main.focus(); return false; }
   const field = (li, name) => li.querySelector(`[name=${name}]`);
   const options = [...$('#optRows').children].map(li => {
     const keywords = li.dataset.kind === 'none' ? [] : splitKw(field(li, 'keywords').value);
