@@ -744,6 +744,8 @@ const b64decode = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/
 
 async function gh(path, opts = {}) {
   const res = await fetch('https://api.github.com' + path, {
+    // GitHub lets browsers reuse an answer for a minute, which would bring back data.json from before a save.
+    cache: 'no-store',
     ...opts,
     headers: {
       Accept: 'application/vnd.github+json',
