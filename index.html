@@ -261,7 +261,7 @@ legend { padding: 0 6px; font-size: .85rem; font-weight: 700; }
 [name=kw], [name=keywords], [name=qkw], [name=kwName] { text-transform: uppercase; }
 code { font-size: .9em; padding: 1px 5px; border-radius: 4px; background: var(--surface-2); }
 
-.toast { position: fixed; left: 50%; bottom: 20px; z-index: 50; max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 10px; background: var(--header); color: var(--header-ink); opacity: 0; pointer-events: none; transform: translate(-50%, 16px); transition: opacity .2s, transform .2s; }
+.toast { position: fixed; inset: auto auto 20px 50%; z-index: 50; margin: 0; border: 0; max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 10px; background: var(--header); color: var(--header-ink); opacity: 0; pointer-events: none; transform: translate(-50%, 16px); transition: opacity .2s, transform .2s; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 @media (max-width: 860px) {
@@ -312,7 +312,7 @@ code { font-size: .9em; padding: 1px 5px; border-radius: 4px; background: var(--
 <main id="view"><p class="hint">Loading…</p></main>
 <footer class="foot"><span id="updated"></span><span id="footActions"></span></footer>
 <datalist id="kwAll"></datalist>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
 
 <dialog id="locDialog">
   <form id="locForm" novalidate>

@@ -58,6 +58,7 @@ Patterns to follow:
 - **View state:** `ui = { q, status, sort, campaign }` holds the search text, status filter, sort and the campaign picked in the menu (`''` means the newest). It isn't saved, so the page always opens on the newest campaign. Picking a campaign clears the search.
   - The default sort is `visited`, most recent visit first.
   - Visited, Number and Status are buttons. Added, Modified and Atlas sit in the "More…" select.
+- **Messages:** `toast()` shows them, also above an open dialog: the toast is a popover that is opened again for each message.
 - **Modes:**
   - `view`: anyone.
   - `github`: editor login with a token.
