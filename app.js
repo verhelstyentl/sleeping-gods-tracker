@@ -17,10 +17,13 @@ let atlas = {}; // location number -> { page, name } from atlas.json
 let mode = 'view'; // 'view' | 'local' | 'github'
 let conn = null;
 let remoteSha = null;
+let savedAt = null; // updatedAt of the version of data.json we last loaded or saved
+let sentAt = null; // updatedAt of the last save we sent, which may have arrived even if the answer didn't
 let dirty = false;
 let edits = 0; // counts changes, so a save can tell whether more came in while it was running
 let saving = false;
 let queuedSave = null; // commit message of a save requested while another was running
+let draft = null; // unsaved changes from an earlier visit, while #draftDialog asks about them
 let tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
 // campaign is the id picked in the campaign menu; '' means the newest campaign.
 const ui = { q: '', status: 'all', sort: 'visited', campaign: '' };
@@ -486,7 +489,8 @@ function toast(msg) {
 
 // ---------- Mutations ----------
 
-const storeDraft = () => store.set(LS.draft, JSON.stringify({ data, at: Date.now() }));
+// The draft remembers which version of data.json it was based on.
+const storeDraft = () => store.set(LS.draft, JSON.stringify({ data, at: Date.now(), sha: remoteSha, from: savedAt, sent: sentAt }));
 
 // Passing a message saves to GitHub right away, with that message as the commit message.
 function commit(message) {
@@ -774,23 +778,32 @@ function repoSettings() {
   return { owner, repo, branch };
 }
 
-function restoreDraft() {
-  let draft;
-  try { draft = JSON.parse(store.get(LS.draft)); } catch {}
-  if (!draft?.data) return;
+// Asks what to do with unsaved changes from an earlier visit; they stay in this browser until that's answered.
+// The question is on the page because browsers answer confirm() with "no" by themselves in a background tab.
+function offerDraft() {
+  let d;
+  try { d = JSON.parse(store.get(LS.draft)); } catch {}
+  if (!d?.data) return;
   // A draft from before campaigns holds every location in one list; restoring it would undo the split.
-  if ((draft.data.version ?? 1) < 5) {
+  if ((d.data.version ?? 1) < 5) {
     store.del(LS.draft);
-    toast(`Dropped unsaved changes from ${fmtDate(draft.at)}: they were made before campaigns were added`);
+    toast(`Dropped unsaved changes from ${fmtDate(d.at)}: they were made before campaigns were added`);
     return;
   }
-  if (JSON.stringify(migrate(draft.data)) === JSON.stringify(data)) { store.del(LS.draft); return; }
-  if (confirm(`There are unsaved changes in this browser from ${fmtDate(draft.at)}. Restore them?`)) {
-    data = migrate(draft.data);
-    dirty = true;
-  } else {
-    store.del(LS.draft);
-  }
+  // updatedAt changes with every save, so a draft that did get saved differs only there.
+  const content = x => JSON.stringify({ ...x, updatedAt: null });
+  if (content(migrate(d.data)) === content(data)) { store.del(LS.draft); return; }
+  draft = d;
+  const ours = d.sent && d.sent === savedAt;
+  const moved = !ours && (d.sha && remoteSha ? d.sha !== remoteSha : d.from !== savedAt);
+  $('#draftText').textContent = `This browser has changes from ${fmtDate(d.at)} that weren’t saved. To decide later, close this page: they stay here.`;
+  $('#draftWarning').hidden = !moved;
+  $('#draftDialog').showModal();
+}
+
+function closeDraft() {
+  draft = null;
+  $('#draftDialog').close();
 }
 
 async function connect(c) {
@@ -809,13 +822,16 @@ async function connect(c) {
   store.set(LS.repo, JSON.stringify({ owner: c.owner, repo: c.repo, branch: c.branch }));
   mode = 'github';
   dirty = false;
-  restoreDraft();
+  savedAt = data.updatedAt;
   render();
+  $('#connectDialog').close();
+  offerDraft();
 }
 
 async function save(message = 'Update campaign tracker') {
   if (saving) { queuedSave = message; return; }
   data.updatedAt = new Date().toISOString();
+  const at = data.updatedAt;
   const json = JSON.stringify(data, null, 2) + '\n';
   if (mode === 'local') {
     const a = Object.assign(document.createElement('a'), {
@@ -825,12 +841,15 @@ async function save(message = 'Update campaign tracker') {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     dirty = false;
+    savedAt = at;
     store.del(LS.draft);
     renderChrome();
     toast('Downloaded data.json — commit it to the repository to publish');
     return;
   }
   const sent = edits;
+  sentAt = at;
+  storeDraft();
   saving = true;
   renderChrome();
   try {
@@ -839,6 +858,7 @@ async function save(message = 'Update campaign tracker') {
       body: JSON.stringify({ message, content: b64encode(json), branch: conn.branch, ...(remoteSha ? { sha: remoteSha } : {}) }),
     });
     remoteSha = res.content.sha;
+    savedAt = at;
     // Changes made while this was saving aren't on GitHub yet: they stay unsaved, and in the draft.
     if (edits === sent) {
       dirty = false;
@@ -865,6 +885,7 @@ async function load() {
   try {
     if (saved.status === 'rejected') throw saved.reason;
     data = migrate(saved.value);
+    savedAt = data.updatedAt;
     render();
   } catch {
     render();
@@ -964,9 +985,20 @@ const actions = {
   'edit-local'() {
     $('#connectDialog').close();
     mode = 'local';
-    restoreDraft();
     render();
+    offerDraft();
     toast('Editing locally — use “Download data.json” to export your changes');
+  },
+  'restore-draft'() {
+    data = migrate(draft.data);
+    dirty = true;
+    edits++;
+    closeDraft();
+    render();
+  },
+  'discard-draft'() {
+    store.del(LS.draft);
+    closeDraft();
   },
   save() { save(); },
   disconnect() {
@@ -981,7 +1013,11 @@ document.addEventListener('click', e => {
   if (el && actions[el.dataset.action]) actions[el.dataset.action](el, e);
 });
 
-document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+// The question about unsaved changes stays until one of its buttons answers it, so no new change can replace the draft.
+$('#draftDialog').addEventListener('cancel', e => e.preventDefault());
+$('#draftDialog').addEventListener('close', e => { if (draft) e.target.showModal(); });
+
+document.querySelectorAll('dialog:not(#draftDialog)').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 
 document.addEventListener('input', e => {
   if (e.target.dataset.input === 'q') { ui.q = e.target.value; $('#locList').innerHTML = locList(owned()); }
@@ -1013,7 +1049,6 @@ document.addEventListener('submit', async e => {
     btn.disabled = true;
     try {
       await connect(c);
-      $('#connectDialog').close();
       el.token.value = '';
       toast('Connected — remember to hit Save after making changes');
     } catch (err) {

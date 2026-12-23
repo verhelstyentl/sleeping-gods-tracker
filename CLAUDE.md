@@ -29,7 +29,7 @@ The app is two files:
 - **`index.html`** holds:
   - all the CSS: tokens on `:root`, with dark mode under `prefers-color-scheme`;
   - the page shell, with the campaign menu (`#campaignBar`) on the right of the tab bar;
-  - four `<dialog>`s: location, keyword, campaign and editor login.
+  - five `<dialog>`s: location, keyword, campaign, editor login and unsaved changes (`#draftDialog`).
 
   Its Content-Security-Policy allows:
   - scripts only from `app.js` (no inline `<script>` or `on…=` handlers);
@@ -111,7 +111,7 @@ History:
 - `visits` came later without a version bump; it defaults to `[created]`.
 - v5 added campaigns. `migrate()` wraps older data into one campaign (#1, mode not set, started at its first visit).
   - On 21 Dec 2026 the owner's data was split by hand. Campaign #1 runs from 13/11/2026 to location 30 on 18/12/2026; campaign #2 starts with location 2 on 18/12/2026, together with the keywords gained at its locations.
-  - `restoreDraft()` drops a draft older than v5, because restoring it would merge the campaigns again.
+  - `offerDraft()` drops a draft older than v5, because restoring it would merge the campaigns again.
 
 ### Saving
 
@@ -125,7 +125,10 @@ History:
   - A 409 means `data.json` changed on GitHub since the page loaded. The page then asks the editor to log out and back in.
 - **`load()`** fetches `atlas.json` and `data.json` together, because the atlas must be loaded before `migrate()` adds map notes.
   - It then reconnects if a token is stored (`sgt-token`, `sgt-repo`).
-  - Connecting re-reads the data through the API and offers to restore any leftover draft.
+  - Connecting re-reads the data through the API and calls `offerDraft()` if a draft is left over.
+- **Drafts** hold the data plus the version they were based on: `sha` (from the API) and `from` (its `updatedAt`, for local editing). `sent` is the `updatedAt` of the last save sent, so our own save isn't taken for someone else's when its answer got lost.
+  - `#draftDialog` asks to restore or discard, and warns if that version is no longer the saved one. It can't be dismissed, because the next change would overwrite the draft.
+  - Don't use `confirm()` for this: Chrome answers it with "no" by itself in a background tab.
 
 ### Atlas data (`atlas.json`)
 
