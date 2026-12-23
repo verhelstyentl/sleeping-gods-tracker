@@ -187,7 +187,7 @@ function matches(loc, q) {
     loc.number, loc.name || mapEntry(loc.number).name, loc.notes, atlasOf(loc) && 'p' + atlasOf(loc),
     ...loc.options.flatMap(o => [...o.keywords, o.note]),
     ...loc.adventures.flatMap(a => ['adventure ' + a.card, a.name]),
-    hasDungeon(loc) && 'dungeon',
+    hasDungeon(loc) ? 'dungeon' : '',
     ...questsAt(loc).flatMap(k => [k.name, k.quest && 'card' + k.quest]),
   ].join(' ').toLowerCase();
   return hay.includes(q.toLowerCase());
