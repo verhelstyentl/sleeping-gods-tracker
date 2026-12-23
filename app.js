@@ -1037,7 +1037,10 @@ document.addEventListener('click', e => {
 $('#draftDialog').addEventListener('cancel', e => e.preventDefault());
 $('#draftDialog').addEventListener('close', e => { if (draft) e.target.showModal(); });
 
-document.querySelectorAll('dialog:not(#draftDialog)').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+// A click next to a dialog closes it, but only if it started there too: selecting text can end outside the dialog.
+let pressed = null;
+document.addEventListener('mousedown', e => { pressed = e.target; });
+document.querySelectorAll('dialog:not(#draftDialog)').forEach(d => d.addEventListener('click', e => { if (e.target === d && pressed === d) d.close(); }));
 
 document.addEventListener('input', e => {
   if (e.target.dataset.input === 'q') { ui.q = e.target.value; $('#locList').innerHTML = locList(owned()); }
