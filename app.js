@@ -583,10 +583,12 @@ function openLocDialog(id) {
   f.dataset.id = loc?.id ?? '';
   $('#locTitle').textContent = loc ? `Location #${loc.number}` : 'New location';
   el.number.value = loc?.number ?? '';
-  el.atlasPage.value = loc?.atlasPage ?? '';
-  el.locName.value = loc?.name ?? '';
+  // The map's own page and name are only placeholders, so they follow the number when it's corrected.
+  const m = mapEntry(loc?.number ?? '');
+  el.atlasPage.value = loc && loc.atlasPage !== m.page ? loc.atlasPage : '';
+  el.locName.value = loc && loc.name !== m.name ? loc.name : '';
   el.notes.value = loc?.notes ?? '';
-  el.notes.dataset.auto = '';
+  el.notes.dataset.auto = '1';
   el.dungeonDone.checked = !!loc?.dungeonDone;
   suggestFromMap();
   // A new location is one we're visiting now.
@@ -620,10 +622,13 @@ function suggestFromMap() {
   el.atlasPage.placeholder = m.page ? `${m.page} (from map)` : '';
   el.locName.placeholder = m.name ? `${m.name} (from map)` : 'Optional';
   $('#dungeonField').hidden = !m.dungeon;
-  // Notes start with the map's notes for this location, unless they were already written.
-  if (!el.notes.value || el.notes.dataset.auto) {
-    el.notes.value = mapNotes(el.number.value).join('\n');
-    el.notes.dataset.auto = el.notes.value ? '1' : '';
+  // Until the notes are edited here, they follow the number: the map's notes for it, then the location's own.
+  const loc = findLoc($('#locForm').dataset.id);
+  if (el.notes.dataset.auto || (!loc && !el.notes.value)) {
+    const number = locNumber(el.number.value);
+    const own = loc ? loc.notes.split('\n').filter(line => !mapNotes(loc.number).includes(line.trim())).join('\n') : '';
+    el.notes.value = loc?.number === number ? loc.notes : [...mapNotes(number), own].filter(Boolean).join('\n');
+    el.notes.dataset.auto = '1';
   }
 }
 
