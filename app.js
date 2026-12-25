@@ -51,6 +51,8 @@ const fmtDate = d => new Date(d).toLocaleString(undefined, { dateStyle: 'medium'
 const fmtDay = d => d ? new Date(d).toLocaleDateString('en-GB') : ''; // 18/12/2026
 // A datetime-local input wants local time without a zone, e.g. 2026-11-20T21:30.
 const localInput = d => { const t = new Date(d); return new Date(t - t.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+// A whole number, which can be negative, or '' for anything else.
+function wholeNumber(v) { return /^-?\d+$/.test(String(v ?? '').trim()) ? Number(v) : ''; }
 const editing = () => mode !== 'view';
 // A completed campaign can be made read-only: then even the editor sees it as viewers do.
 const canEdit = () => editing() && !camp().readonly;
@@ -61,7 +63,7 @@ function emptyData() {
 
 // Each campaign is a run of the game from the start: its own keywords and locations.
 function newCampaign(number) {
-  return { id: uid(), number, players: [], mode: 'normal', defeats: 0, started: new Date().toISOString(), ended: '', ending: '', readonly: false, keywords: [], locations: [] };
+  return { id: uid(), number, players: [], mode: 'normal', defeats: 0, started: new Date().toISOString(), ended: '', ending: '', score: '', readonly: false, keywords: [], locations: [] };
 }
 
 function migrate(d) {
@@ -118,6 +120,7 @@ function migrateCampaign(c, version, fallbackNumber) {
     started: c.started || firstVisit(locations),
     ended: ending ? c.ended ?? '' : '',
     ending,
+    score: ending ? wholeNumber(c.score) : '',
     readonly: !!ending && !!c.readonly,
     keywords,
     locations,
@@ -269,11 +272,12 @@ function viewOverview(have) {
   const ready = c.locations.filter(l => locationStatus(l, have) === 'ready').sort(byNumber);
   const open = c.keywords.filter(k => !k.done).sort(byQuest);
   const stats = [
+    c.score !== '' && [c.score, 'Points', 'score'],
     [c.keywords.length, 'Keywords'],
     [c.locations.length, 'Locations'],
     [ready.length, 'Ready to visit'],
     [open.length, 'Open quests'],
-  ].map(([n, label]) => `<div class="stat"><b>${n}</b><span>${label}</span></div>`).join('');
+  ].filter(Boolean).map(([n, label, cls = '']) => `<div class="stat ${cls}"><b>${n}</b><span>${label}</span></div>`).join('');
 
   const readyHtml = ready.length ? `<ul class="list">${ready.map(loc => `<li>
       <button class="locrow" data-action="goto-loc" data-loc="${esc(loc.id)}">
@@ -757,20 +761,22 @@ function openCampDialog(c) {
   $('#endingField').hidden = !c;
   f.elements.ending.innerHTML = `<option value="">Not ended</option>${ENDINGS.map(e => `<option value="${e}">#${e}</option>`).join('')}`;
   f.elements.ending.value = c?.ending ?? '';
+  f.elements.score.value = c?.score ?? '';
   f.elements.readonly.checked = !!c?.readonly;
   $('#campForm [data-action=end-campaign]').hidden = !!c?.ending;
   $('#endedHint').textContent = c?.ended ? `Ended ${fmtDay(c.ended)}` : '';
-  showReadonly();
+  showEndingFields();
   $('#campForm [data-action=delete-campaign]').hidden = !c || !canDeleteCamp(c);
   $('#campSubmit').textContent = c ? 'Save' : 'Start campaign';
   $('#campDialog').showModal();
   if (!c) $('#playerRows input').focus();
 }
 
-// Only a campaign with an ending can be read-only.
-function showReadonly() {
-  const el = $('#campForm').elements;
-  $('#readonlyField').hidden = !el.ending.value;
+// Only a campaign with an ending has a score and can be read-only.
+function showEndingFields() {
+  const ended = !!$('#campForm').elements.ending.value;
+  $('#scoreField').hidden = !ended;
+  $('#readonlyField').hidden = !ended;
 }
 
 function saveCampDialog() {
@@ -789,13 +795,17 @@ function saveCampDialog() {
   }
   const c = data.campaigns.find(x => x.id === f.dataset.id);
   const ending = ENDINGS.includes(el.ending.value) ? el.ending.value : '';
+  // A number field gives '' for anything that isn't a number, so ask instead of dropping what was typed.
+  const score = ending ? wholeNumber(el.score.value) : '';
+  if (ending && score === '' && (el.score.value || el.score.validity.badInput)) { toast('Points are a whole number'); el.score.focus(); return false; }
   const ends = ending && !c.ending;
   const reopens = !ending && c.ending;
   Object.assign(c, {
     players, mode, defeats: Math.max(0, parseInt(el.defeats.value, 10) || 0),
-    // Picking "Not ended" reopens the campaign.
+    // Picking "Not ended" reopens the campaign, which clears its score too.
     ended: ending ? c.ended || new Date().toISOString() : '',
     ending,
+    score,
     readonly: !!ending && el.readonly.checked,
   });
   commit(ends ? `End campaign #${c.number} at ending #${ending}` : `${reopens ? 'Reopen' : 'Edit'} campaign #${c.number}`);
@@ -1098,7 +1108,7 @@ document.addEventListener('input', e => {
   if (e.target.dataset.input === 'sort') { ui.sort = e.target.value; render(); }
   // Another campaign has other locations, so a search for this one's would find nothing there.
   if (e.target.dataset.input === 'campaign') { ui.campaign = e.target.value; ui.q = ''; render(); }
-  if (e.target === $('#campForm').elements.ending) showReadonly();
+  if (e.target === $('#campForm').elements.ending) showEndingFields();
   if (e.target === $('#locForm').elements.number) suggestFromMap();
   if (e.target.name === 'qkw') suggestQuest(e.target.closest('li'));
   if (e.target.name === 'qcard') e.target.dataset.edited = e.target.value ? '1' : '';

@@ -175,9 +175,14 @@ button.tick:hover { border-color: var(--accent); }
 .campline .ending { background: var(--header); color: var(--gold-hi); border: 1px solid var(--gold); }
 .campline .ro { background: var(--cleared-bg); color: var(--cleared); }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+.stats:has(.score) { grid-template-columns: repeat(5, 1fr); }
 .stat { padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .stat b { display: block; font: 700 1.9rem/1.1 Cinzel, serif; }
 .stat span { font-size: .85rem; color: var(--muted); }
+/* The final score of a campaign, in the colours of its ending badge. */
+.stat.score { border-color: var(--gold); background: var(--header); }
+.stat.score b { color: var(--gold-hi); }
+.stat.score span { color: var(--header-ink); }
 .cols { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; align-items: start; }
 .section { margin-bottom: 28px; }
 .section h2 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; font: 700 1.05rem Cinzel, serif; letter-spacing: .06em; }
@@ -248,6 +253,7 @@ legend { padding: 0 6px; font-size: .85rem; font-weight: 700; }
 .fields.two { grid-template-columns: 1fr 1fr; }
 .ending-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
 .ending-row select { width: auto; min-width: 140px; }
+#scoreField { max-width: 320px; margin-top: 10px; }
 #endingField .c-chk { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; font-size: .9rem; }
 #endingField .c-chk input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); }
 .rows .c-chk { grid-area: chk; display: flex; align-items: center; gap: 4px; font-size: .85rem; }
@@ -270,7 +276,8 @@ code { font-size: .9em; padding: 1px 5px; border-radius: 4px; background: var(--
   .cols { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
-  .stats { grid-template-columns: repeat(2, 1fr); }
+  .stats, .stats:has(.score) { grid-template-columns: repeat(2, 1fr); }
+  .stat.score { grid-column: 1 / -1; }
   .fields { grid-template-columns: 1fr 1fr; }
   .fields .wide { grid-column: 1 / -1; }
   .rows li, .rows li[data-kind=adv] { grid-template-columns: auto 1fr auto; grid-template-areas: "chk main x" ". extra extra"; }
@@ -402,6 +409,7 @@ code { font-size: .9em; padding: 1px 5px; border-radius: 4px; background: var(--
         <button type="button" class="btn" data-action="end-campaign">End campaign</button>
         <span class="hint" id="endedHint"></span>
       </div>
+      <label class="field" id="scoreField">Points<input name="score" type="number" step="1" autocomplete="off" placeholder="Final score from the journey log"></label>
       <label class="c-chk" id="readonlyField"><input type="checkbox" name="readonly"> Read-only: hide the ticks and edit buttons of this campaign, so it can't be changed by accident</label>
     </fieldset>
     <footer>

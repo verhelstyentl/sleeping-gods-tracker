@@ -69,7 +69,7 @@ Patterns to follow:
 ```js
 { version: 5, updatedAt: ISO,
   campaigns: [{ id: 'k3j9x0aa', number: 2, players: ['…'], mode: 'normal', defeats: 0, started: ISO,
-                ended: ISO, ending: '4', readonly: false,   // ended and ending are '' until it ends
+                ended: ISO, ending: '4', score: 87, readonly: false,   // ended, ending and score are '' until it ends
                 keywords: [ … ], locations: [ … ] }] }   // one entry per campaign, oldest first
 
 // Inside each campaign:
@@ -86,6 +86,7 @@ Patterns to follow:
   - In code, `camp()` is the campaign on screen and `newest()` the one with the highest `number`. Views and mutations use `camp().keywords` and `camp().locations`, never a campaign by position.
   - `mode` is `normal`, `easy` (from the errata) or `brutal`, or `''` for "not set". `defeats` counts the defeat boxes on the campaign sheet.
   - **Endings.** A campaign is complete once it has an `ending` (`'1'`…`'13'`, `ENDINGS`); `ended` is when it was ended in the dialog. "End campaign" needs an ending picked; choosing "Not ended" reopens it and clears both. Campaign #1 ended at ending #4 (owner), with `ended` set to its last visit (location 30).
+  - `score` is the total the owner types in from the journey log: a whole number (defeats can make it negative), or `''` when not filled in. It belongs to the ending: `migrate()` drops it without one, and reopening clears it. The overview shows it as the gold Points tile. It isn't calculated, because it also counts quest cards, level cards, coins and artifacts, which aren't tracked.
   - **Read-only** (`readonly`) is allowed only on a complete campaign (`migrate()` clears it otherwise). `canEdit()` is `editing()` minus read-only: views use `canEdit()` for ticks, Edit, Log visit, + Location, the add-keyword form and "We got it". The campaign bar and the save chrome use `editing()`, so the pencil still works on a read-only campaign.
   - The menu shows `Campaign #2 18/12/2026 —`: the start date (`started`), then `ended`, or the last visit for an older campaign without an ending (`campEnd`). Days use `fmtDay` (dd/mm/yyyy).
   - A campaign can be deleted only while it has no locations, and never the last one (`canDeleteCamp`).
