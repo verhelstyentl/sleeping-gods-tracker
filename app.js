@@ -4,13 +4,94 @@
 const CONFIG = { owner: '', repo: '', branch: 'main', path: 'data.json', atlas: 'atlas.json' };
 
 const LS = { token: 'sgt-token', repo: 'sgt-repo', draft: 'sgt-draft' };
-const TABS = ['overview', 'locations', 'keywords'];
+const TABS = ['overview', 'locations', 'keywords', 'totems'];
 const STATUS = { ready: 'Ready', locked: 'Needs keyword', cleared: 'Done' };
 const STATUS_ORDER = { ready: 0, locked: 1, cleared: 2 };
 // Game modes on the campaign sheet: Normal and Brutal from the rulebook, Easy from the errata.
 const MODES = { normal: 'Normal', easy: 'Easy', brutal: 'Brutal' };
 // The endings a campaign can reach, #1 to #13.
 const ENDINGS = Array.from({ length: 13 }, (_, i) => String(i + 1));
+// The totems on the game's achievement sheet, in its order: name, expansion, adventure card number.
+// Four numbers aren't known yet; those totems are ticked by hand.
+const TOTEMS = [
+  ['Axe of the Cinderlands', '', '28'],
+  ['Blade of Thrack', '', '29'],
+  ['Book of Fame and Infame', '', '84'],
+  ['Centipede Crown', 'Ruin', '118'],
+  ['Clockwork Owl', '', '87'],
+  ['Cursed Ruby', 'Ruin', ''],
+  ['Ethereal Mask', 'Dungeons', '136'],
+  ['Fish Bone Spear', 'Dungeons', '137'],
+  ['Gate Stone', '', '38'],
+  ['God Stone', '', '66'],
+  ["Hunter's Pebble", 'Ruin', '91'],
+  ['Key Stone', '', '82'],
+  ['Lava Sword', 'Ruin', ''],
+  ['Life Seed', '', '32'],
+  ["Meecra's Guitar", '', '86'],
+  ["Meecra's Salt", '', '3'],
+  ["Mystic's Idol", 'Ruin', '119'],
+  ['Nautilus Stone', 'Dungeons', '138'],
+  ['Nightmare Stone', 'Ruin', '120'],
+  ['Obsidian Greaves', 'Dungeons', '139'],
+  ['Obsidian Heart', '', '10'],
+  ["Ohmlude's Crystal", '', '69'],
+  ['Pigment Stone', 'Ruin', '121'],
+  ['Puzzle Box', '', '89'],
+  ["Raltolde's Shield", '', '22'],
+  ["Raltolde's Spear", '', '30'],
+  ['Shadow Lantern', 'Ruin', '122'],
+  ["Shorme's Hammer", '', '27'],
+  ['Snake Bangle', '', '31'],
+  ['Stone of Absence', 'Ruin', '123'],
+  ['Stone of Bargaining', '', '11'],
+  ['Stone of Blood', '', '45'],
+  ['Stone of Cats', '', '77'],
+  ['Stone of Chains', '', '55'],
+  ['Stone of Changing', 'Dungeons', '140'],
+  ['Stone of Deceit', '', '43'],
+  ['Stone of Earthquakes', '', '76'],
+  ['Stone of Fitness', '', '48'],
+  ['Stone of Freezing', '', '16'],
+  ['Stone of Gluttony', '', '59'],
+  ['Stone of Healing', '', '58'],
+  ['Stone of the Lost', 'Ruin', '115'],
+  ['Stone of Madness', '', '80'],
+  ['Stone of Many Eyes', '', '56'],
+  ['Stone of Mending', '', '68'],
+  ['Stone of Mirrors', 'Ruin', '116'],
+  ['Stone of Muscle', '', '61'],
+  ['Stone of Music', '', '41'],
+  ['Stone of Mist', 'Ruin', '124'],
+  ['Stone of Riddles', '', '40'],
+  ['Stone of Roaming', '', '81'],
+  ['Stone of Sacrifice', '', '64'],
+  ['Stone of Screaming', 'Ruin', '125'],
+  ['Stone of Shanties', '', '37'],
+  ['Stone of Spirits', 'Ruin', ''],
+  ['Stone of Squids', '', '78'],
+  ['Stone of Storms', '', '52'],
+  ['Stone of the Deep', '', '79'],
+  ['Stone of the Hunt', '', '62'],
+  ['Stone of the Mind', '', '47'],
+  ['Stone of the Wind', '', '75'],
+  ['Stone of the Wind & Waves', '', '90'],
+  ['Stone of Teeth', 'Ruin', ''],
+  ['Stone of Time', '', '74'],
+  ['Stone of Undeath', '', '73'],
+  ['Stone of Vengeance', 'Ruin', '114'],
+  ['Stone of Vim', 'Dungeons', '141'],
+  ['Stone of Weakness', '', '42'],
+  ['Stone of Worldly Sorrows', 'Ruin', '117'],
+  ['Sword of the Duelist', '', '83'],
+  ['The Perpetual Flame', '', '50'],
+  ["Thrack's Charm", '', '23'],
+  ["Valard's Prism", 'Ruin', '100'],
+  ["Zacra's Mask", '', '18'],
+  ['Zrell Stone', 'Ruin', '108'],
+].map(([name, set, card]) => ({ name, set, card }));
+// Quest cards unlocked for later campaigns by this many different totems and endings.
+const UNLOCKS = [[4, '171–172'], [7, '169–170'], [9, '168'], [11, '174'], [13, '175'], [15, '176–177'], [18, '178–180'], [22, '173']];
 
 let data = emptyData();
 let atlas = {}; // location number -> { page, name } from atlas.json
@@ -63,7 +144,7 @@ function emptyData() {
 
 // Each campaign is a run of the game from the start: its own keywords and locations.
 function newCampaign(number) {
-  return { id: uid(), number, players: [], mode: 'normal', defeats: 0, started: new Date().toISOString(), ended: '', ending: '', score: '', readonly: false, keywords: [], locations: [] };
+  return { id: uid(), number, players: [], mode: 'normal', defeats: 0, started: new Date().toISOString(), ended: '', ending: '', score: '', readonly: false, totems: [], keywords: [], locations: [] };
 }
 
 function migrate(d) {
@@ -122,6 +203,8 @@ function migrateCampaign(c, version, fallbackNumber) {
     ending,
     score: ending ? wholeNumber(c.score) : '',
     readonly: !!ending && !!c.readonly,
+    // Only the totems ticked by hand; the others come from the adventure cards, see earnedTotems().
+    totems: TOTEMS.map(t => t.name).filter(name => (c.totems ?? []).includes(name)),
     keywords,
     locations,
   };
@@ -183,6 +266,30 @@ function wantedKeywords(have) {
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
+// Every totem is an adventure card, so its number says which one it is.
+const totemByCard = card => cardNumber(card) ? TOTEMS.find(t => t.card === cardNumber(card)) : undefined;
+
+// The totems a campaign earned: name -> the locations that gave its card (none when ticked by hand).
+function earnedTotems(c) {
+  const map = new Map(c.totems.map(name => [name, []]));
+  for (const loc of c.locations) {
+    for (const a of loc.adventures) {
+      const t = totemByCard(a.card);
+      if (!t) continue;
+      if (!map.has(t.name)) map.set(t.name, []);
+      if (!map.get(t.name).includes(loc)) map.get(t.name).push(loc);
+    }
+  }
+  return map;
+}
+
+// How many different totems and endings the campaigns up to this number reached together.
+function achieved(upTo) {
+  const list = data.campaigns.filter(c => c.number <= upTo);
+  return new Set(list.flatMap(c => [...earnedTotems(c).keys()])).size
+    + new Set(list.map(c => c.ending).filter(Boolean)).size;
+}
+
 const usages = name => camp().locations.flatMap(loc => loc.options.filter(o => o.keywords.includes(name)).map(o => ({ loc, o })));
 
 function matches(loc, q) {
@@ -210,8 +317,11 @@ const optChips = (o, have) => o.keywords.length
   ? `<span class="chips">${o.keywords.map(k => kwChip(k, have)).join('<span class="plus">+</span>')}</span>`
   : `<span class="chips"><span class="kw none" title="No keyword needed">none</span></span>`;
 
+// A tick that only shows a state.
+const mark = (on, yes = 'Done', no = 'Not done') => `<span class="tick ${on ? 'on' : ''}" role="img" aria-label="${on ? yes : no}"></span>`;
+
 function tick(on, action, attrs, label) {
-  if (!canEdit()) return `<span class="tick ${on ? 'on' : ''}" role="img" aria-label="${on ? 'Done' : 'Not done'}"></span>`;
+  if (!canEdit()) return mark(on);
   return `<button class="tick ${on ? 'on' : ''}" data-action="${action}" ${attrs} aria-pressed="${on}" aria-label="${esc(label)}" title="${esc(label)}"></button>`;
 }
 
@@ -227,6 +337,7 @@ const locTitle = loc => esc(loc.name || mapEntry(loc.number).name || `Location $
 const empty = msg => `<p class="empty">${msg}</p>`;
 
 const advChip = a => `<span class="adv" title="Adventure card ${esc(a.card)}">#${esc(a.card)}</span>`;
+const endingBadge = n => `<span class="ending">Ending #${esc(n)}</span>`;
 const cardLabel = k => `<span class="meta">${k.quest ? `card #${esc(k.quest)}` : '<span class="hint">card # unknown</span>'}</span>`;
 const kwTick = k => tick(k.done, 'toggle-kw', `data-kw="${esc(k.name)}"`, k.done ? 'Mark quest open' : 'Mark quest complete');
 
@@ -261,10 +372,32 @@ function campaignLine(c) {
   ].filter(Boolean);
   // Each dot sticks to the item before it, so a wrapped line never starts with one.
   const badges = [
-    c.ending && `<span class="ending" title="This campaign ended at ending #${esc(c.ending)}">Ending #${esc(c.ending)}</span>`,
+    c.ending && endingBadge(c.ending),
     editing() && c.readonly && '<span class="ro" title="Untick read-only with the pencil to change this campaign">Read-only</span>',
   ].filter(Boolean).join(' ');
   return `<p class="campline"><b>Campaign #${c.number}</b> ${badges} ${bits.map(b => `<span>${b}</span>`).join('&nbsp;· ')}</p>`;
+}
+
+// This campaign's ending and totems, then a row for each earlier campaign.
+function achievementList(c) {
+  const totems = x => { const earned = earnedTotems(x); return TOTEMS.filter(t => earned.has(t.name)).map(t => ({ ...t, locs: earned.get(t.name) })); };
+  const own = totems(c);
+  const earlier = data.campaigns.filter(x => x.number < c.number).sort((a, b) => b.number - a.number)
+    .map(x => ({ x, list: totems(x) })).filter(({ x, list }) => x.ending || list.length);
+  if (!c.ending && !own.length && !earlier.length) return empty('No totems yet. They show up here once their adventure card is added to a location.');
+  return `<ul class="list">
+    ${c.ending ? `<li>${endingBadge(c.ending)}</li>` : ''}
+    ${own.map(t => `<li>
+      ${t.card ? advChip(t) : ''}<span>${esc(t.name)}</span>
+      ${t.locs.length ? `<span class="meta push">from ${t.locs.map(l => locRef(l)).join(' ')}</span>` : ''}
+    </li>`).join('') || '<li class="hint">No totems in this campaign yet.</li>'}
+    ${earlier.map(({ x, list }) => `<li class="earlier">
+      <b>Campaign #${x.number}</b>
+      ${x.ending ? endingBadge(x.ending) : ''}
+      ${x.score !== '' ? `<span class="meta">${x.score} points</span>` : ''}
+      <span class="chips">${list.map(t => `<span class="adv">${esc(t.name)}</span>`).join('')}</span>
+    </li>`).join('')}
+  </ul>`;
 }
 
 function viewOverview(have) {
@@ -301,6 +434,7 @@ function viewOverview(have) {
     <div class="cols">
       <div>
         <section class="section"><h2>Ready to visit <small>options we can do now</small></h2>${readyHtml}</section>
+        <section class="section"><h2>Totems &amp; endings</h2>${achievementList(c)}</section>
         <section class="section"><h2>Adventure cards <small>${advs.length}</small></h2>${advHtml}</section>
       </div>
       <div>
@@ -440,19 +574,70 @@ function viewKeywords(have) {
     <section class="section"><h2>Still looking for <small>needed by location options</small></h2>${wantedList(wantedKeywords(have), have)}</section>`;
 }
 
+// The achievement sheet of the game, for the campaign on screen, with what other campaigns reached next to it.
+function viewTotems() {
+  const c = camp();
+  const others = data.campaigns.filter(x => x !== c).sort((a, b) => a.number - b.number);
+  const inOthers = found => {
+    const list = others.filter(found).map(x => `#${x.number}`);
+    return list.length ? `campaign&nbsp;${list.join(', ')}` : '';
+  };
+  const earned = earnedTotems(c);
+  const earnedBy = new Map(others.map(x => [x, earnedTotems(x)]));
+  const all = new Set([...earned.keys(), ...others.flatMap(x => [...earnedBy.get(x).keys()])]);
+
+  const totems = TOTEMS.map(t => {
+    const on = earned.has(t.name);
+    const locs = earned.get(t.name) ?? [];
+    const elsewhere = inOthers(x => earnedBy.get(x).has(t.name));
+    // A logged card ticks its totem, so only one without a known number needs a tick by hand.
+    const byHand = !locs.length && (!t.card || on);
+    const where = [locs.length && `from ${locs.map(l => locRef(l)).join(' ')}`, elsewhere].filter(Boolean).join(' · ');
+    return `<li class="${on ? 'on' : elsewhere ? 'before' : ''}">
+      ${byHand ? tick(on, 'toggle-totem', `data-totem="${esc(t.name)}"`, on ? `Remove ${t.name}` : `Tick off ${t.name}`) : mark(on, 'Earned', 'Not earned')}
+      <span class="name">${esc(t.name)}${t.set ? ` <small>${esc(t.set)}</small>` : ''}</span>
+      ${where ? `<span class="meta push">${where}</span>` : ''}
+    </li>`;
+  }).join('');
+
+  const endings = ENDINGS.map(e => {
+    const elsewhere = inOthers(x => x.ending === e);
+    return `<li>${c.ending === e ? endingBadge(e) : `<span class="${elsewhere ? 'before' : ''}">#${e}</span>`}${elsewhere ? `<span class="meta">${elsewhere}</span>` : ''}</li>`;
+  }).join('');
+
+  // Cards unlocked during a campaign can only be used from the start of the next one.
+  const before = achieved(c.number - 1);
+  const now = achieved(c.number);
+  const unlocks = UNLOCKS.map(([n, quests]) => `<li>
+      ${mark(before >= n, 'Unlocked', 'Not unlocked')}
+      <span><b>${n}</b> <span class="meta">Quest${quests.includes('–') ? 's' : ''} ${quests}</span></span>
+      <span class="meta push">${before >= n ? 'unlocked' : now >= n ? `<span class="avail">from campaign #${c.number + 1}</span>` : `${n - now} more to go`}</span>
+    </li>`).join('');
+
+  const byHand = TOTEMS.filter(t => !t.card).map(t => esc(t.name));
+  return `<section class="section"><h2>Totems <small>${earned.size} of ${TOTEMS.length}${others.length ? ` · ${all.size} over all campaigns` : ''}</small></h2>
+      ${canEdit() ? `<p class="hint">A totem is ticked once its adventure card is added to a location. The card numbers of ${byHand.slice(0, -1).join(', ')} and ${byHand.at(-1)} aren’t known yet, so tick those here.</p>` : ''}
+      <ul class="list sheet">${totems}</ul>
+    </section>
+    <div class="cols">
+      <section class="section"><h2>Unlocked cards <small>${now} different totems and endings so far</small></h2><ul class="list">${unlocks}</ul></section>
+      <section class="section"><h2>Endings</h2><ul class="list endings">${endings}</ul></section>
+    </div>`;
+}
+
 // Files that didn't load, so an empty or incomplete page isn't taken for the real campaign.
 const notices = () => [
   missing.has(CONFIG.path) && `Couldn’t load <code>${CONFIG.path}</code>. If you opened the file directly, serve the folder instead (e.g. <code>python3 -m http.server</code>).`,
   missing.has(CONFIG.atlas) && `Couldn’t load <code>${CONFIG.atlas}</code>, so names, atlas pages, ports and dungeons from the map are missing. Reload the page to try again.`,
 ].filter(Boolean).map(empty).join('');
 
-const VIEWS = { overview: viewOverview, locations: viewLocations, keywords: viewKeywords };
+const VIEWS = { overview: viewOverview, locations: viewLocations, keywords: viewKeywords, totems: viewTotems };
 
 function render() {
   const have = owned();
   document.querySelectorAll('.tablist button').forEach(b => b.classList.toggle('active', b.dataset.v === tab));
   const c = camp();
-  const counts = { locations: c.locations.length, keywords: c.keywords.filter(k => !k.done).length };
+  const counts = { locations: c.locations.length, keywords: c.keywords.filter(k => !k.done).length, totems: earnedTotems(c).size };
   document.querySelectorAll('[data-count]').forEach(el => { el.textContent = counts[el.dataset.count]; });
   $('#view').innerHTML = notices() + VIEWS[tab](have);
   $('#kwAll').innerHTML = [...new Set([...have.keys(), ...wantedKeywords(have).map(w => w.name)])].sort()
@@ -554,10 +739,13 @@ const optRowHtml = (o, kind) => `<li data-kind="${kind}">
   <button type="button" class="c-x" data-action="remove-row" aria-label="Remove">✕</button>
 </li>`;
 
+const totemHint = card => { const t = totemByCard(card); return t ? `Totem: ${esc(t.name)}` : ''; };
+
 const advRowHtml = a => `<li data-kind="adv">
   <span class="c-main"><input name="card" autocomplete="off" inputmode="numeric" value="${esc(a.card)}" placeholder="Adventure card #" aria-label="Adventure card number"></span>
   <input class="c-extra" name="advname" autocomplete="off" value="${esc(a.name)}" placeholder="Name" aria-label="Adventure card name">
   <button type="button" class="c-x" data-action="remove-row" aria-label="Remove">✕</button>
+  <span class="c-hint hint">${totemHint(a.card)}</span>
 </li>`;
 
 // The row keeps the exact timestamp, so saving doesn't round untouched visits to the minute.
@@ -675,6 +863,8 @@ function saveLocDialog() {
   }).filter(Boolean);
   const adventures = [...$('#advRows').children]
     .map(li => ({ card: cardNumber(field(li, 'card').value), name: field(li, 'advname').value.trim() }))
+    // A totem's name is known from its number, so it can be left empty.
+    .map(a => ({ ...a, name: a.name || (totemByCard(a.card)?.name ?? '') }))
     .filter(a => a.card);
   const quests = [...$('#questRows').children]
     .map(li => ({ name: oneKw(field(li, 'qkw').value), quest: cardNumber(field(li, 'qcard').value), done: field(li, 'done').checked, from: li.dataset.name }))
@@ -995,6 +1185,12 @@ const actions = {
   },
   'toggle-opt'(el) { const loc = findLoc(el.dataset.loc); const o = loc.options[el.dataset.i]; o.done = !o.done; touch(loc); },
   'toggle-kw'(el) { const k = camp().keywords.find(x => x.name === el.dataset.kw); k.done = !k.done; commit(); },
+  'toggle-totem'(el) {
+    const c = camp();
+    const name = el.dataset.totem;
+    c.totems = c.totems.includes(name) ? c.totems.filter(n => n !== name) : [...c.totems, name];
+    commit();
+  },
   'new-loc'() { openLocDialog(null); },
   'edit-loc'(el) { openLocDialog(el.dataset.loc); },
   'add-opt'() { appendRow($('#optRows'), optRowHtml({ keywords: [], done: false, note: '' }, 'kw')); },
@@ -1110,6 +1306,7 @@ document.addEventListener('input', e => {
   if (e.target.dataset.input === 'campaign') { ui.campaign = e.target.value; ui.q = ''; render(); }
   if (e.target === $('#campForm').elements.ending) showEndingFields();
   if (e.target === $('#locForm').elements.number) suggestFromMap();
+  if (e.target.name === 'card') e.target.closest('li').querySelector('.c-hint').innerHTML = totemHint(e.target.value);
   if (e.target.name === 'qkw') suggestQuest(e.target.closest('li'));
   if (e.target.name === 'qcard') e.target.dataset.edited = e.target.value ? '1' : '';
   if (e.target.name === 'done') e.target.dataset.edited = '1';

@@ -171,8 +171,9 @@ button.tick:hover { border-color: var(--accent); }
 .campline { margin: 0 0 14px; font-size: .9rem; color: var(--ink-2); }
 .campline b { margin-right: 6px; font: 700 1rem Cinzel, serif; letter-spacing: .04em; color: var(--ink); }
 .campline span { white-space: nowrap; }
-.campline .ending, .campline .ro { display: inline-block; margin-right: 6px; padding: 2px 9px; border-radius: 6px; font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; vertical-align: 1px; }
-.campline .ending { background: var(--header); color: var(--gold-hi); border: 1px solid var(--gold); }
+.ending, .campline .ro { display: inline-block; padding: 2px 9px; border-radius: 6px; font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; vertical-align: 1px; white-space: nowrap; }
+.campline .ending, .campline .ro { margin-right: 6px; }
+.ending { background: var(--header); color: var(--gold-hi); border: 1px solid var(--gold); }
 .campline .ro { background: var(--cleared-bg); color: var(--cleared); }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
 .stats:has(.score) { grid-template-columns: repeat(5, 1fr); }
@@ -196,6 +197,24 @@ button.tick:hover { border-color: var(--accent); }
 .locrow small { color: var(--muted); }
 .meta { font-size: .88rem; color: var(--ink-2); }
 .push { margin-left: auto; }
+
+/* Totems: the achievement sheet, read down its columns. "before" is something another campaign reached. */
+.list > li.earlier { background: var(--surface-2); }
+.list > li.earlier:last-child { border-radius: 0 0 var(--radius) var(--radius); }
+.section > .hint { margin: 0 0 10px; }
+.sheet { columns: 3; column-gap: 0; column-rule: 1px solid var(--line); padding: 8px 0; }
+.sheet > li { flex-wrap: nowrap; break-inside: avoid; padding: 5px 14px; border-top: 0; color: var(--muted); }
+.sheet > li.on { color: var(--ink); font-weight: 600; }
+.sheet > li.before, .endings .before { color: var(--ink); }
+.sheet .name { min-width: 0; line-height: 1.3; }
+.sheet .name small { font-weight: 400; color: var(--muted); }
+.sheet .meta { font-weight: 400; text-align: right; }
+/* Most boxes here only show a state, so they're fainter than one you can click. That one is also a bit
+   larger; the margin keeps the rows aligned. */
+.sheet span.tick:not(.on) { opacity: .5; }
+.sheet button.tick { margin: -2px; }
+.endings { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); padding: 8px 0; }
+.endings > li { padding: 5px 14px; border-top: 0; color: var(--muted); }
 
 /* Keyword table */
 .kwtable { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
@@ -274,6 +293,7 @@ code { font-size: .9em; padding: 1px 5px; border-radius: 4px; background: var(--
 
 @media (max-width: 860px) {
   .cols { grid-template-columns: 1fr; }
+  .sheet { columns: 2; }
 }
 @media (max-width: 640px) {
   .stats, .stats:has(.score) { grid-template-columns: repeat(2, 1fr); }
@@ -281,6 +301,7 @@ code { font-size: .9em; padding: 1px 5px; border-radius: 4px; background: var(--
   .fields { grid-template-columns: 1fr 1fr; }
   .fields .wide { grid-column: 1 / -1; }
   .rows li, .rows li[data-kind=adv] { grid-template-columns: auto 1fr auto; grid-template-areas: "chk main x" ". extra extra"; }
+  .sheet { columns: 1; }
   .search.short { flex: 1 1 120px; }
   .toolbar.fill > .btn { flex: 1 1 auto; }
   .seg button { padding: 6px 8px; }
@@ -297,8 +318,10 @@ code { font-size: .9em; padding: 1px 5px; border-radius: 4px; background: var(--
   .kwtable tr.group { display: block; padding: 6px 12px; background: var(--surface-2); }
   .kwtable tr.group th { padding: 0; border: 0; background: none; }
   .tabs { padding: 0 6px; }
-  .tablist { gap: 0; }
-  .tablist button { padding-left: 8px; padding-right: 8px; font-size: .95rem; }
+  /* Just narrow enough for all four tabs on a 360px phone. */
+  .tablist { gap: 0; width: 100%; justify-content: space-between; }
+  .tablist button { padding-left: 4px; padding-right: 4px; font-size: .92rem; }
+  .tablist .count { margin-left: 3px; padding: 1px 5px; }
   /* On phones the campaign menu gets the top row of the bar, at full width. */
   .campaign { order: -1; width: 100%; margin-left: 0; padding: 8px 2px 2px; }
   .campaign select { flex: 1; }
@@ -315,6 +338,7 @@ code { font-size: .9em; padding: 1px 5px; border-radius: 4px; background: var(--
     <button data-action="tab" data-v="overview">Overview</button>
     <button data-action="tab" data-v="locations">Locations<span class="count" data-count="locations"></span></button>
     <button data-action="tab" data-v="keywords">Keywords<span class="count" data-count="keywords"></span></button>
+    <button data-action="tab" data-v="totems">Totems<span class="count" data-count="totems"></span></button>
   </div>
   <div class="campaign" id="campaignBar"></div>
 </nav>

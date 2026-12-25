@@ -40,9 +40,9 @@ The app is two files:
 - **`app.js`** holds everything else, in this order:
   1. config and state;
   2. `migrate()`;
-  3. derived state (the selected campaign, status, wanted keywords, search);
+  3. derived state (the selected campaign, status, wanted keywords, totems, search);
   4. rendering helpers;
-  5. the three views (Overview, Locations, Keywords);
+  5. the four views (Overview, Locations, Keywords, Totems);
   6. `render()`;
   7. mutations (`commit()`);
   8. the location, keyword and campaign dialogs;
@@ -73,7 +73,8 @@ Patterns to follow:
                 keywords: [ … ], locations: [ … ] }] }   // one entry per campaign, oldest first
 
 // Inside each campaign:
-{ keywords: [{ name: 'FALCON', quest: '6', done: true, gainedAt: '34', note: '' }],
+{ totems: ['Lava Sword'],                                    // only the ones ticked by hand
+  keywords: [{ name: 'FALCON', quest: '6', done: true, gainedAt: '34', note: '' }],
   locations: [{ id: 'pmc8m46k', number: '34', name: '', atlasPage: '2',
     options: [{ keywords: ['RAID'], done: true, note: '' }],  // keywords: [] is the "none" option
     adventures: [{ card: '30', name: "Ratolde's Spear" }],     // no done flag, by request
@@ -90,6 +91,10 @@ Patterns to follow:
   - **Read-only** (`readonly`) is allowed only on a complete campaign (`migrate()` clears it otherwise). `canEdit()` is `editing()` minus read-only: views use `canEdit()` for ticks, Edit, Log visit, + Location, the add-keyword form and "We got it". The campaign bar and the save chrome use `editing()`, so the pencil still works on a read-only campaign.
   - The menu shows `Campaign #2 18/12/2026 —`: the start date (`started`), then `ended`, or the last visit for an older campaign without an ending (`campEnd`). Days use `fmtDay` (dd/mm/yyyy).
   - A campaign can be deleted only while it has no locations, and never the last one (`canDeleteCamp`).
+- **Totems.** Every totem is an adventure card, so the card number identifies it; names are never matched (owner's choice). `TOTEMS` in `app.js` is the game's achievement sheet: name, expansion and card number.
+  - `earnedTotems(c)` works them out from the campaign's `adventures` on every render, plus the names in `totems`. Don't store the ones that come from a card.
+  - `totems` is for totems without a known number: Cursed Ruby, Lava Sword, Stone of Spirits and Stone of Teeth. When the owner finds one, add its number to `TOTEMS`.
+  - `achieved(n)` counts the different totems and endings of campaigns up to #n. `UNLOCKS` lists the quest cards that count unlocks. They're usable from the start of the next campaign, so the tab compares with `achieved(number - 1)`.
 - **Quests.** A quest is a keyword plus its quest card number in `quest`, which may be `''`. Quests have no name.
 - **Quests gained here.** These are the keywords whose `gainedAt` is the location's number.
 - **Completed keywords.** `done` on a keyword means its quest is complete. The keyword still counts as one we have.
@@ -111,6 +116,7 @@ History:
 - v1 kept quests on the locations; v2 folded them into keywords.
 - v3 added port notes; v4 added the other map notes (188's zoo) once.
 - `visits` came later without a version bump; it defaults to `[created]`.
+- `score` and `totems` came after v5, also without a bump; they default to `''` and `[]`.
 - v5 added campaigns. `migrate()` wraps older data into one campaign (#1, mode not set, started at its first visit).
   - On 21 Dec 2026 the owner's data was split by hand. Campaign #1 runs from 13/11/2026 to location 30 on 18/12/2026; campaign #2 starts with location 2 on 18/12/2026, together with the keywords gained at its locations.
   - `offerDraft()` drops a draft older than v5, because restoring it would merge the campaigns again.
@@ -150,6 +156,12 @@ History:
 - **Corrections:** the guide's "27" is a typo for 207, which the map confirms.
 - **Extraction** used PyMuPDF: `get_drawings()` for map cells and icons, and `get_text('words')` for numbers. On Python 3.14, install the latest PyMuPDF in a venv.
 
+### Totem data (`TOTEMS` in `app.js`)
+
+- **Names and expansions** are copied from the owner's photo of the achievement sheet, in its order (three columns of 25), with its spelling.
+- **Card numbers** come from `ADV_CARD_DATA` in `app.js` of https://github.com/Tziera/SleepingGods. All 17 cards the owner had logged by 25 Dec 2026 matched it. The four totems above aren't in it; don't guess their numbers.
+- **Rules** (all totems are adventure cards; when unlocks count) come from https://sleeping-gods.rulepop.com/. They match the owner's sheet: campaign #2 started with 6 totems and endings, so only the "4" box was ticked.
+
 ### Styling
 
 - **Colours** are tokens with dark-mode values, such as `--ready`, `--locked`, `--cleared`, `--have-bg`, `--adv-*` and `--dgn-*`. Use the tokens, not literal colours.
@@ -164,8 +176,9 @@ History:
   - `.adv`: adventure card chips.
 - **Breakpoints:** 860px (the overview drops to one column) and 640px (phones). Check layouts at 360, 390, 900 and 1280px.
 - **Campaign bar:** in the tab bar, `.tablist` holds the tabs and `.campaign` holds the + button, the pencil and then the menu (the buttons only for the editor). When they don't fit on one row, the campaign bar wraps; on phones it takes the top row at full width.
-- **Overview:** `.campline` at the top names the campaign, with an `.ending` badge (gold on the header colour) once it has ended and a `.ro` badge for the editor when it's read-only, then its dates, players, mode and defeats. The left column has Ready to visit, then Adventure cards. The right column has Open quests, then Keywords we need.
+- **Overview:** `.campline` at the top names the campaign, with an `.ending` badge (gold on the header colour) once it has ended and a `.ro` badge for the editor when it's read-only, then its dates, players, mode and defeats. A gold `.stat.score` tile comes first once the score is filled in. The left column has Ready to visit, then Totems & endings (this campaign's, then a row per earlier campaign), then Adventure cards. The right column has Open quests, then Keywords we need.
 - **Keywords tab:** an aligned table (tick, keyword, card, gained at, used at, note, edit), with completed keywords grouped below. On phones it becomes stacked rows.
+- **Totems tab:** `.sheet` lists the 75 totems in three CSS columns (two under 860px, one on phones), read down like the paper sheet. Most ticks only show a state (`mark()`) and are fainter; only a totem without a known number gets a clickable one. The four tabs just fit at 360px, so check that width when a tab changes.
 
 ## Checking a change
 
