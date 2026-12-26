@@ -395,7 +395,7 @@ function achievementList(c) {
       <b>Campaign #${x.number}</b>
       ${x.ending ? endingBadge(x.ending) : ''}
       ${x.score !== '' ? `<span class="meta">${x.score} points</span>` : ''}
-      <span class="chips">${list.map(t => `<span class="adv">${esc(t.name)}</span>`).join('')}</span>
+      ${list.length ? `<span class="chips">${list.map(t => `<span class="adv">${esc(t.name)}</span>`).join('')}</span>` : ''}
     </li>`).join('')}
   </ul>`;
 }
