@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-21T07:41:25.168Z",
+  "updatedAt": "2026-12-26T09:11:52.589Z",
   "campaigns": [
     {
       "id": "6bpithdo",
@@ -15,7 +15,9 @@
       "started": "2026-11-13T19:30:00.000Z",
       "ended": "2026-12-18T19:04:56.992Z",
       "ending": "4",
+      "score": 85,
       "readonly": true,
+      "totems": [],
       "keywords": [
         {
           "name": "RAID",
@@ -1220,7 +1222,9 @@
       "started": "2026-12-18T19:48:23.919Z",
       "ended": "",
       "ending": "",
+      "score": "",
       "readonly": false,
+      "totems": [],
       "keywords": [
         {
           "name": "PINK",
