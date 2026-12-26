@@ -73,8 +73,7 @@ Patterns to follow:
                 keywords: [ … ], locations: [ … ] }] }   // one entry per campaign, oldest first
 
 // Inside each campaign:
-{ totems: ['Lava Sword'],                                    // only the ones ticked by hand
-  keywords: [{ name: 'FALCON', quest: '6', done: true, gainedAt: '34', note: '' }],
+{ keywords: [{ name: 'FALCON', quest: '6', done: true, gainedAt: '34', note: '' }],
   locations: [{ id: 'pmc8m46k', number: '34', name: '', atlasPage: '2',
     options: [{ keywords: ['RAID'], done: true, note: '' }],  // keywords: [] is the "none" option
     adventures: [{ card: '30', name: "Ratolde's Spear" }],     // no done flag, by request
@@ -91,9 +90,9 @@ Patterns to follow:
   - **Read-only** (`readonly`) is allowed only on a complete campaign (`migrate()` clears it otherwise). `canEdit()` is `editing()` minus read-only: views use `canEdit()` for ticks, Edit, Log visit, + Location, the add-keyword form and "We got it". The campaign bar and the save chrome use `editing()`, so the pencil still works on a read-only campaign.
   - The menu shows `Campaign #2 18/12/2026 —`: the start date (`started`), then `ended`, or the last visit for an older campaign without an ending (`campEnd`). Days use `fmtDay` (dd/mm/yyyy).
   - A campaign can be deleted only while it has no locations, and never the last one (`canDeleteCamp`).
-- **Totems.** Every totem is an adventure card, so the card number identifies it; names are never matched (owner's choice). `TOTEMS` in `app.js` is the game's achievement sheet: name, expansion and card number.
-  - `earnedTotems(c)` works them out from the campaign's `adventures` on every render, plus the names in `totems`. Don't store the ones that come from a card.
-  - `totems` is for totems without a known number: Cursed Ruby, Lava Sword, Stone of Spirits and Stone of Teeth. When the owner finds one, add its number to `TOTEMS`.
+- **Totems.** Every totem is an adventure card, so the card number identifies it; names are never matched (owner's choice). `TOTEMS` in `app.js` is the game's achievement sheet: name, expansion, card number and `gone`, the reason a totem can't be earned.
+  - `earnedTotems(c)` works them out from the campaign's `adventures` on every render. Don't store them.
+  - Five totems can't be earned (owner, 26 Dec 2026): Cursed Ruby, Lava Sword, Stone of Spirits and Stone of Teeth were never printed, so they have no number, and Stone of Music (card 41) is printed but unobtainable. The tab gives the reason instead of a tick box and counts out of the other 70.
   - `achieved(n)` counts the different totems and endings of campaigns up to #n. `UNLOCKS` lists the quest cards that count unlocks. They're usable from the start of the next campaign, so the tab compares with `achieved(number - 1)`.
 - **Quests.** A quest is a keyword plus its quest card number in `quest`, which may be `''`. Quests have no name.
 - **Quests gained here.** These are the keywords whose `gainedAt` is the location's number.
@@ -116,7 +115,7 @@ History:
 - v1 kept quests on the locations; v2 folded them into keywords.
 - v3 added port notes; v4 added the other map notes (188's zoo) once.
 - `visits` came later without a version bump; it defaults to `[created]`.
-- `score` and `totems` came after v5, also without a bump; they default to `''` and `[]`.
+- `score` came after v5, also without a bump; it defaults to `''`. For a day campaigns also had `totems`, for totems ticked by hand; it was never used, and `migrate()` drops it.
 - v5 added campaigns. `migrate()` wraps older data into one campaign (#1, mode not set, started at its first visit).
   - On 21 Dec 2026 the owner's data was split by hand. Campaign #1 runs from 13/11/2026 to location 30 on 18/12/2026; campaign #2 starts with location 2 on 18/12/2026, together with the keywords gained at its locations.
   - `offerDraft()` drops a draft older than v5, because restoring it would merge the campaigns again.
@@ -159,7 +158,7 @@ History:
 ### Totem data (`TOTEMS` in `app.js`)
 
 - **Names and expansions** are copied from the owner's photo of the achievement sheet, in its order (three columns of 25), with its spelling.
-- **Card numbers** come from `ADV_CARD_DATA` in `app.js` of https://github.com/Tziera/SleepingGods. All 17 cards the owner had logged by 25 Dec 2026 matched it. The four totems above aren't in it; don't guess their numbers.
+- **Card numbers** come from `ADV_CARD_DATA` in `app.js` of https://github.com/Tziera/SleepingGods. All 17 cards the owner had logged by 25 Dec 2026 matched it. It has a card for every number from 1 to 147 (base game 1–90, Tides of Ruin 91–135, Dungeons 136–147), and none of them is one of the four unprinted totems.
 - **Rules** (all totems are adventure cards; when unlocks count) come from https://sleeping-gods.rulepop.com/. They match the owner's sheet: campaign #2 started with 6 totems and endings, so only the "4" box was ticked.
 
 ### Styling
@@ -178,7 +177,7 @@ History:
 - **Campaign bar:** in the tab bar, `.tablist` holds the tabs and `.campaign` holds the + button, the pencil and then the menu (the buttons only for the editor). When they don't fit on one row, the campaign bar wraps; on phones it takes the top row at full width.
 - **Overview:** `.campline` at the top names the campaign, with an `.ending` badge (gold on the header colour) once it has ended and a `.ro` badge for the editor when it's read-only, then its dates, players, mode and defeats. A gold `.stat.score` tile comes first once the score is filled in. The left column has Ready to visit, then Totems & endings (this campaign's, then a row per earlier campaign with its totems under each other), then Adventure cards. The right column has Open quests, then Keywords we need.
 - **Keywords tab:** an aligned table (tick, keyword, card, gained at, used at, note, edit), with completed keywords grouped below. On phones it becomes stacked rows.
-- **Totems tab:** `.sheet` lists the 75 totems in three CSS columns (two under 860px, one on phones), read down like the paper sheet. Most ticks only show a state (`mark()`) and are fainter; only a totem without a known number gets a clickable one. The four tabs just fit at 360px, so check that width when a tab changes.
+- **Totems tab:** `.sheet` lists the 75 totems in three CSS columns (two under 860px, one on phones), read down like the paper sheet. Its ticks only show a state (`mark()`), so they're fainter and can't be clicked. A totem that can't be earned (`.gone`) has no box. The four tabs just fit at 360px, so check that width when a tab changes.
 
 ## Checking a change
 

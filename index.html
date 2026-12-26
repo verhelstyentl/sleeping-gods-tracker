@@ -210,10 +210,10 @@ button.tick:hover { border-color: var(--accent); }
 .sheet .name { min-width: 0; line-height: 1.3; }
 .sheet .name small { font-weight: 400; color: var(--muted); }
 .sheet .meta { font-weight: 400; text-align: right; }
-/* Most boxes here only show a state, so they're fainter than one you can click. That one is also a bit
-   larger; the margin keeps the rows aligned. */
-.sheet span.tick:not(.on) { opacity: .5; }
-.sheet button.tick { margin: -2px; }
+/* The boxes here only show a state, so they're fainter than the ones you can click. A totem that can't be
+   earned has none, but keeps the space so the names stay aligned. */
+.sheet .tick:not(.on) { opacity: .5; }
+.sheet > li.gone .tick { visibility: hidden; }
 .endings { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); padding: 8px 0; }
 .endings > li { padding: 5px 14px; border-top: 0; color: var(--muted); }
 
