@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-29T19:17:57.004Z",
+  "updatedAt": "2026-12-29T19:43:44.426Z",
   "campaigns": [
     {
       "id": "6bpithdo",
@@ -1286,6 +1286,13 @@
           "done": false,
           "gainedAt": "150",
           "note": ""
+        },
+        {
+          "name": "GUIDE",
+          "quest": "34",
+          "done": false,
+          "gainedAt": "35",
+          "note": ""
         }
       ],
       "locations": [
@@ -1587,6 +1594,39 @@
           ],
           "created": "2026-12-29T19:17:56.998Z",
           "updated": "2026-12-29T19:17:56.998Z"
+        },
+        {
+          "id": "ydidz762",
+          "number": "35",
+          "name": "",
+          "atlasPage": "9",
+          "options": [
+            {
+              "keywords": [
+                "THUNDER"
+              ],
+              "done": true,
+              "note": ""
+            },
+            {
+              "keywords": [],
+              "done": false,
+              "note": ""
+            }
+          ],
+          "adventures": [
+            {
+              "card": "39",
+              "name": "Vyme the Pann Ghost"
+            }
+          ],
+          "notes": "Hike > Search the stairs >  Combat  > Destroy",
+          "dungeonDone": false,
+          "visits": [
+            "2026-12-29T19:18:00.257Z"
+          ],
+          "created": "2026-12-29T19:43:44.419Z",
+          "updated": "2026-12-29T19:43:44.419Z"
         }
       ]
     }
