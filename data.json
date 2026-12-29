@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-29T18:56:14.439Z",
+  "updatedAt": "2026-12-29T19:17:57.004Z",
   "campaigns": [
     {
       "id": "6bpithdo",
@@ -1272,6 +1272,20 @@
           "done": false,
           "gainedAt": "171",
           "note": ""
+        },
+        {
+          "name": "THUNDER",
+          "quest": "20",
+          "done": false,
+          "gainedAt": "150",
+          "note": ""
+        },
+        {
+          "name": "MINE",
+          "quest": "21",
+          "done": false,
+          "gainedAt": "150",
+          "note": ""
         }
       ],
       "locations": [
@@ -1517,6 +1531,62 @@
           ],
           "created": "2026-12-29T18:56:14.433Z",
           "updated": "2026-12-29T18:56:14.433Z"
+        },
+        {
+          "id": "k7y696r2",
+          "number": "150",
+          "name": "Pig Ribs",
+          "atlasPage": "9",
+          "options": [
+            {
+              "keywords": [
+                "NUGGET"
+              ],
+              "done": false,
+              "note": ""
+            },
+            {
+              "keywords": [
+                "IMP"
+              ],
+              "done": false,
+              "note": ""
+            },
+            {
+              "keywords": [
+                "MUSHROOM"
+              ],
+              "done": false,
+              "note": ""
+            },
+            {
+              "keywords": [],
+              "done": false,
+              "note": ""
+            },
+            {
+              "keywords": [
+                "MILK"
+              ],
+              "done": false,
+              "note": ""
+            },
+            {
+              "keywords": [
+                "POISON"
+              ],
+              "done": false,
+              "note": ""
+            }
+          ],
+          "adventures": [],
+          "notes": "Port: Pig Ribs\nSaloon",
+          "dungeonDone": false,
+          "visits": [
+            "2026-12-29T19:12:47.230Z"
+          ],
+          "created": "2026-12-29T19:17:56.998Z",
+          "updated": "2026-12-29T19:17:56.998Z"
         }
       ]
     }
