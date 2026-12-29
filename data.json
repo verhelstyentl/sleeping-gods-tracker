@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-29T20:22:46.535Z",
+  "updatedAt": "2026-12-29T20:30:31.284Z",
   "campaigns": [
     {
       "id": "6bpithdo",
@@ -1598,7 +1598,8 @@
           "notes": "Port: Pig Ribs\nSaloon",
           "dungeonDone": false,
           "visits": [
-            "2026-12-29T19:12:47.230Z"
+            "2026-12-29T19:12:47.230Z",
+            "2026-12-29T20:30:31.276Z"
           ],
           "created": "2026-12-29T19:17:56.998Z",
           "updated": "2026-12-29T19:17:56.998Z"
