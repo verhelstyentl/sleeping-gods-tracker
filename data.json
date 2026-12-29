@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-29T19:49:13.548Z",
+  "updatedAt": "2026-12-29T20:22:46.535Z",
   "campaigns": [
     {
       "id": "6bpithdo",
@@ -1293,6 +1293,13 @@
           "done": false,
           "gainedAt": "35",
           "note": ""
+        },
+        {
+          "name": "IMP",
+          "quest": "116",
+          "done": false,
+          "gainedAt": "45",
+          "note": ""
         }
       ],
       "locations": [
@@ -1521,7 +1528,7 @@
               "keywords": [
                 "MINE"
               ],
-              "done": false,
+              "done": true,
               "note": ""
             },
             {
@@ -1531,14 +1538,14 @@
             }
           ],
           "adventures": [],
-          "notes": "Explore mine",
+          "notes": "1st tour: Explore mine \n2nd tour:  Defend > Combat > No claim",
           "dungeonDone": false,
           "visits": [
             "2026-12-29T18:53:23.884Z",
             "2026-12-29T19:49:13.543Z"
           ],
           "created": "2026-12-29T18:56:14.433Z",
-          "updated": "2026-12-29T18:56:14.433Z"
+          "updated": "2026-12-29T20:22:46.531Z"
         },
         {
           "id": "k7y696r2",
