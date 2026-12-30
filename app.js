@@ -334,7 +334,7 @@ function locRefByNumber(n) {
 const locTitle = loc => esc(loc.name || mapEntry(loc.number).name || `Location ${loc.number}`);
 const empty = msg => `<p class="empty">${msg}</p>`;
 
-const advChip = a => `<span class="adv" title="Adventure card ${esc(a.card)}">#${esc(a.card)}</span>`;
+const advChip = a => `<span class="adv ${totemByCard(a.card) ? 'totem' : ''}" title="Adventure card ${esc(a.card)}">#${esc(a.card)}</span>`;
 const endingBadge = n => `<span class="ending">Ending #${esc(n)}</span>`;
 const cardLabel = k => `<span class="meta">${k.quest ? `card #${esc(k.quest)}` : '<span class="hint">card # unknown</span>'}</span>`;
 const kwTick = k => tick(k.done, 'toggle-kw', `data-kw="${esc(k.name)}"`, k.done ? 'Mark quest open' : 'Mark quest complete');
@@ -393,7 +393,7 @@ function achievementList(c) {
       <b>Campaign #${x.number}</b>
       ${x.ending ? endingBadge(x.ending) : ''}
       ${x.score !== '' ? `<span class="meta">${x.score} points</span>` : ''}
-      ${list.length ? `<span class="chips">${list.map(t => `<span class="adv">${esc(t.name)}</span>`).join('')}</span>` : ''}
+      ${list.length ? `<span class="chips">${list.map(t => `<span class="adv totem">${esc(t.name)}</span>`).join('')}</span>` : ''}
     </li>`).join('')}
   </ul>`;
 }

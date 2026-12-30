@@ -163,7 +163,7 @@ History:
 
 ### Styling
 
-- **Colours** are tokens with dark-mode values, such as `--ready`, `--locked`, `--cleared`, `--have-bg`, `--adv-*`, `--end-*` and `--dgn-*`. Use the tokens, not literal colours.
+- **Colours** are tokens with dark-mode values, such as `--ready`, `--locked`, `--cleared`, `--have-bg`, `--adv-*`, `--totem-*`, `--end-*` and `--dgn-*`. Use the tokens, not literal colours.
 - **Reusable pieces:**
   - `.seg`: segmented buttons.
   - `.toolbar.fill`: every row of the Locations toolbar spans the width of the card grid.
@@ -172,7 +172,7 @@ History:
   - `.locref`: a button that jumps to a location.
   - `.status`: the status badge.
   - `.dgn`: red dungeon accents, also used for the dungeon section of the location dialog.
-  - `.adv`: adventure card chips, purple in light mode and indigo in dark mode (owner's choice).
+  - `.adv`: adventure card chips, yellow. `.adv.totem` is a totem's card: purple in light mode and indigo in dark mode (owner's choice). `advChip()` picks it by card number.
   - `.ending`: the ending badge, rose in both modes (owner's choice).
 - **Breakpoints:** 860px (the overview drops to one column) and 640px (phones). Check layouts at 360, 390, 900 and 1280px.
 - **Campaign bar:** in the tab bar, `.tablist` holds the tabs and `.campaign` holds the + button, the pencil and then the menu (the buttons only for the editor). When they don't fit on one row, the campaign bar wraps; on phones it takes the top row at full width.

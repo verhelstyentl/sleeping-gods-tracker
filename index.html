@@ -38,8 +38,10 @@
   --header-2: #0e1d23;
   --header-ink: #efe6d2;
   --gold-hi: #e3b85c;
-  --adv-bg: #e8dcf2;
-  --adv-ink: #5a3382;
+  --adv-bg: #f3e3bf;
+  --adv-ink: #6f5110;
+  --totem-bg: #e8dcf2;
+  --totem-ink: #5a3382;
   --end-bg: #f6dae6;
   --end-ink: #8a2858;
   --dgn-bg: #f4dcd8;
@@ -73,8 +75,10 @@
     --danger: #f0806f;
     --header: #0a1316;
     --header-2: #081013;
-    --adv-bg: #212a4a;
-    --adv-ink: #b0bdf5;
+    --adv-bg: #3a2f17;
+    --adv-ink: #e8c97f;
+    --totem-bg: #212a4a;
+    --totem-ink: #b0bdf5;
     --end-bg: #3d1c2d;
     --end-ink: #f2a5c6;
     --dgn-bg: #3d1d1b;
@@ -159,6 +163,7 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 20px 16px 40px; 
 .status.locked { background: var(--locked-bg); color: var(--locked); }
 .status.cleared { background: var(--cleared-bg); color: var(--cleared); }
 .adv { display: inline-flex; padding: 2px 8px; border-radius: 6px; background: var(--adv-bg); color: var(--adv-ink); font-size: .8rem; font-weight: 700; white-space: nowrap; }
+.adv.totem { background: var(--totem-bg); color: var(--totem-ink); }
 .dgn { display: inline-flex; padding: 2px 8px; border-radius: 6px; background: var(--dgn-bg); color: var(--dgn-ink); font-size: .8rem; font-weight: 700; white-space: nowrap; vertical-align: middle; }
 .card h3 .dgn { margin-left: 6px; font-size: .7rem; }
 .card li.done .dgn { text-decoration: line-through; opacity: .5; }
