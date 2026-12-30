@@ -38,8 +38,10 @@
   --header-2: #0e1d23;
   --header-ink: #efe6d2;
   --gold-hi: #e3b85c;
-  --adv-bg: #f3e3bf;
-  --adv-ink: #6f5110;
+  --adv-bg: #e8dcf2;
+  --adv-ink: #5a3382;
+  --end-bg: #f6dae6;
+  --end-ink: #8a2858;
   --dgn-bg: #f4dcd8;
   --dgn-ink: #8c2b22;
   --shadow: 0 1px 2px rgba(70, 50, 20, .06), 0 6px 16px rgba(70, 50, 20, .06);
@@ -71,8 +73,10 @@
     --danger: #f0806f;
     --header: #0a1316;
     --header-2: #081013;
-    --adv-bg: #3a2f17;
-    --adv-ink: #e8c97f;
+    --adv-bg: #212a4a;
+    --adv-ink: #b0bdf5;
+    --end-bg: #3d1c2d;
+    --end-ink: #f2a5c6;
     --dgn-bg: #3d1d1b;
     --dgn-ink: #f2a196;
     --shadow: 0 1px 2px rgba(0, 0, 0, .3);
@@ -173,7 +177,7 @@ button.tick:hover { border-color: var(--accent); }
 .campline span { white-space: nowrap; }
 .ending, .campline .ro { display: inline-block; padding: 2px 9px; border-radius: 6px; font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; vertical-align: 1px; white-space: nowrap; }
 .campline .ending, .campline .ro { margin-right: 6px; }
-.ending { background: var(--header); color: var(--gold-hi); border: 1px solid var(--gold); }
+.ending { background: var(--end-bg); color: var(--end-ink); }
 .campline .ro { background: var(--cleared-bg); color: var(--cleared); }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
 .stats:has(.score) { grid-template-columns: repeat(5, 1fr); }

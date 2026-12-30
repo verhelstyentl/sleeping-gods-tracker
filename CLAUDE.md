@@ -163,7 +163,7 @@ History:
 
 ### Styling
 
-- **Colours** are tokens with dark-mode values, such as `--ready`, `--locked`, `--cleared`, `--have-bg`, `--adv-*` and `--dgn-*`. Use the tokens, not literal colours.
+- **Colours** are tokens with dark-mode values, such as `--ready`, `--locked`, `--cleared`, `--have-bg`, `--adv-*`, `--end-*` and `--dgn-*`. Use the tokens, not literal colours.
 - **Reusable pieces:**
   - `.seg`: segmented buttons.
   - `.toolbar.fill`: every row of the Locations toolbar spans the width of the card grid.
@@ -172,10 +172,11 @@ History:
   - `.locref`: a button that jumps to a location.
   - `.status`: the status badge.
   - `.dgn`: red dungeon accents, also used for the dungeon section of the location dialog.
-  - `.adv`: adventure card chips.
+  - `.adv`: adventure card chips, purple in light mode and indigo in dark mode (owner's choice).
+  - `.ending`: the ending badge, rose in both modes (owner's choice).
 - **Breakpoints:** 860px (the overview drops to one column) and 640px (phones). Check layouts at 360, 390, 900 and 1280px.
 - **Campaign bar:** in the tab bar, `.tablist` holds the tabs and `.campaign` holds the + button, the pencil and then the menu (the buttons only for the editor). When they don't fit on one row, the campaign bar wraps; on phones it takes the top row at full width.
-- **Overview:** `.campline` at the top names the campaign, with an `.ending` badge (gold on the header colour) once it has ended and a `.ro` badge for the editor when it's read-only, then its dates, players, mode and defeats. A gold `.stat.score` tile comes first once the score is filled in. The left column has Ready to visit, then Totems & endings (this campaign's, then a row per earlier campaign with its totems under each other), then Adventure cards. The right column has Open quests, then Keywords we need.
+- **Overview:** `.campline` at the top names the campaign, with an `.ending` badge once it has ended and a `.ro` badge for the editor when it's read-only, then its dates, players, mode and defeats. A gold `.stat.score` tile comes first once the score is filled in. The left column has Ready to visit, then Totems & endings (this campaign's, then a row per earlier campaign with its totems under each other), then Adventure cards. The right column has Open quests, then Keywords we need.
 - **Keywords tab:** an aligned table (tick, keyword, card, gained at, used at, note, edit), with completed keywords grouped below. On phones it becomes stacked rows.
 - **Totems tab:** `.sheet` lists the 75 totems in three CSS columns (two under 860px, one on phones), read down like the paper sheet. Its ticks only show a state (`mark()`), so they're fainter and can't be clicked. A totem that can't be earned (`.gone`) has no box. The four tabs just fit at 360px, so check that width when a tab changes.
 
